@@ -43,7 +43,35 @@ uv run --locked pytest -q
 
 The first build writes `build/Observed-Regular.ttf` and `build/Observed-Regular.woff2`. The second writes
 `Observed-Complete` in both formats, restoring the missing dots for legibility checks only. Open
-[`specimen/index.html`](specimen/index.html) locally after both builds to compare them at four sizes in light and dark.
+[`specimen/index.html`](specimen/index.html) locally after both builds to compare them at four sizes in light and
+dark, with the spacing strings, the kerning pairs and the variants with `calt` on and off.
+
+Every build applies the side bearings from the grids and the class kerning in
+[`sources/kerning.tsv`](sources/kerning.tsv), compiled to a GPOS `kern` feature in whole cells. It also checks each
+grid's missing dots against the rules in `scripts/holes.py` and stops if one breaks them.
+
+### Missing-dot variants
+
+The Regular build adds two variants of most glyphs, `.v1` and `.v2`. A variant has the same dots, advance and
+side bearings as its base glyph and the same number of missing dots, placed elsewhere by the same rules. A glyph
+gets variants only when both differ from the base and from each other, so the small marks, the space and a few
+narrow glyphs have none. The `calt` feature cycles them (base, v1, v2, base, …), after the pattern of
+the Lab DJR fonts, so repeated letters such as the l in "lllll" or "million" do not show the
+same gaps.
+
+Browsers apply `calt` by default. To show only the base glyphs, turn it off in CSS:
+
+```css
+font-feature-settings: "calt" 0;
+```
+
+To build without variants or `calt` at all:
+
+```sh
+uv run --locked python scripts/build.py --no-variants
+```
+
+The Complete build never has variants, because it has no missing dots.
 
 ### Draft and review
 
@@ -51,6 +79,9 @@ The first build writes `build/Observed-Regular.ttf` and `build/Observed-Regular.
 `--force` to regenerate existing drafts. Both commands preserve every grid marked `reviewed`. Building reads the
 grids directly, so editing a letter only requires rebuilding. See the [grid format](sources/glyphs/README.md)
 and [sampling settings](sources/config.toml).
+
+`uv run --locked python scripts/holes.py` adds missing dots to the grids up to the `[holes]` level within the rules,
+keeping every existing one that obeys them. `--check` only reports grids that break the rules.
 
 ## Status
 

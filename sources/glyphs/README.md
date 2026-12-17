@@ -57,7 +57,10 @@ empty columns across all rows. Use periods for all padding and keep the row coun
 ## How the draft is sampled
 
 The sampler checks the centre and four quarter-offset points of each cell. Three or more hits make a dot.
-Drafts withhold dots with the stricter `[missing]` settings in `config.toml`.
+Drafts withhold dots with the stricter `[missing]` settings in `config.toml`. Drafts with fewer than 12 dots
+keep them all. Otherwise the target is 15% rounded to the nearest whole dot, capped at 14. The sampler prefers
+positions that block the fewest remaining choices, breaking ties with a per-character seed. It stops early if no
+legal position remains.
 
 ## Missing dots
 
@@ -74,6 +77,19 @@ build refuses a grid that breaks them:
 `uv run --locked python scripts/holes.py` keeps every `x` that obeys the rules and adds missing dots until each glyph
 reaches 15% of its dots or no cell can take one. `--check` only reports grids that break the rules.
 
-Drafts with fewer than 12 dots keep them all. Otherwise the target is 15% rounded to the nearest whole dot,
-capped at 14. The sampler prefers positions that block the fewest remaining choices, breaking ties with a
-per-character seed. It stops early if no legal position remains.
+Under these rules most glyphs cannot reach 15%: the strokes are narrow, and the end cells and junctions take no
+missing dot. The reviewed grids average about 13%.
+
+## Variants
+
+The build draws two variants of each glyph from its grid, `.v1` and `.v2`, with the same occupied cells, side
+bearings and number of missing dots. Each variant places its missing dots by the rules above with its own seed.
+A glyph whose variants would repeat the base or each other gets none. Edit only the base grid; the variants
+follow it at the next build.
+
+## Kerning
+
+[`../kerning.tsv`](../kerning.tsv) holds the kerning in whole cells, as tab-separated lines. `@name` followed by
+characters defines a class; `@left`, `@right` and a nonzero value up to ±8 kern every pair of the two classes.
+A character joins at most one left class and one right class, and the build adds its variants to the same
+classes. Add a pair only when the spacing strings and side bearings cannot fix the gap.

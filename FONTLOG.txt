@@ -6,6 +6,11 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
+2026-12-17 Observed Regular 0.1.0 (unreleased). Reviewed the remaining 83 draft grids. Added whole-cell
+           side bearings and class kerning (sources/kerning.tsv, GPOS kern). Rewrote the missing dots
+           under explicit rules (scripts/holes.py), raising the level from 10.1% to 13.0% of dots.
+           Added two generated missing-dot variants for 84 glyphs, cycled by calt; build with
+           --no-variants to leave them out. Extended the tests and the specimen.
 2026-12-17 Observed Regular 0.1.0 (unreleased). Hand-reviewed 22 grids. Distinguished the three dashes,
            paired quotes, asterisk, percent sign, upright stems and dotted zero. Shortened the r arm,
            opened g and e, and redrew the tilde. Added regression checks for dash advances and zero.

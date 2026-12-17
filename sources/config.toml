@@ -14,6 +14,8 @@ radius = 0.48       # Fraction of the pitch; at 0.48 a headline inks like body t
 trailing_columns = 1
 space_columns = 3
 tittle_gap = 1
+x_rows = 12         # Rows from the baseline up to the top of the round lowercase letters (row 10)
+mark_gap = 1        # Clear rows between a mark above and its letter
 
 [missing]            # Draft sampling only; reviewed grids follow [holes]
 ratio = 0.15

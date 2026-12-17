@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,31 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
 GRID = tomllib.loads((SOURCES / "config.toml").read_text())["grid"]
-CHARS = "".join(map(chr, range(32, 127))) + "–—‘’“”…·×"
+sys.path.insert(0, str(ROOT / "scripts"))
+from compose import BASELINE, CAP_TOP, X_TOP, compose, kind  # noqa: E402
+from observed import (CHARS, COMMA_CEDILLA, COPIES, DOTLESS, SPACING, composition, glyph_name, grid_chars,  # noqa: E402
+                      read_glyph)
+
+GRIDS = grid_chars()
+COMPOSED = [c for c in CHARS if composition(c)]
+
+
+def expected(char):
+    """Return (rows, shift, advance in cells) of a character as the build should draw it."""
+    if char in COPIES:
+        char = COPIES[char]
+    if char in SPACING:
+        rows = read_glyph(SPACING[char]).rows
+        return rows, 1, 1 + len(rows[0])
+    found = composition(char)
+    glyph = read_glyph(found[0] if found else char)
+    width = glyph.lsb + len(glyph.rows[0]) + glyph.rsb
+    if found:
+        rows, pad = compose(found[0], glyph.rows, found[1])
+        return rows, glyph.lsb - pad, width
+    if unicodedata.category(char) == "Mn":
+        return glyph.rows, -len(glyph.rows[0]), 0
+    return glyph.rows, glyph.lsb, width
 
 
 def run(project, script, *args, check=True):
@@ -40,9 +65,18 @@ def test_rejects_changed_skeleton(project):
     assert not (project / "build").exists()
 
 
+def test_characters_are_google_fonts_latin_core():
+    from glyphsets import unicodes_per_glyphset
+
+    assert len(CHARS) == len(set(CHARS)) == 319
+    assert set(map(ord, CHARS)) == set(unicodes_per_glyphset("GF_Latin_Core"))
+
+
 def test_grid_coverage_and_spacing():
     files = list((SOURCES / "glyphs").glob("*.txt"))
-    assert {p.stem for p in files} == {f"uni{ord(c):04X}" for c in CHARS}
+    assert {p.stem for p in files} == {f"uni{ord(c):04X}" for c in GRIDS}
+    # Every new character since the ASCII set has a reviewed grid; only a composed letter has none.
+    assert all(read_glyph(c).status == "reviewed" for c in GRIDS if ord(c) > 0xD7)
     for path in files:
         char = chr(int(path.stem[3:], 16))
         header, grid = path.read_text(encoding="utf-8").split("\n\n")
@@ -73,7 +107,7 @@ def test_draft_dots_match_unmasked_skeleton_and_obey_limits():
     from observed import read_grid, reference
 
     font = reference()
-    for char in CHARS:
+    for char in GRIDS:
         status, rows = read_grid(char)
         if status == "reviewed":
             continue
@@ -188,13 +222,11 @@ def test_reproducible_font_and_cell_placement(project, complete):
             assert get_name(13) == ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
                                     "This license is available with a FAQ at: https://openfontlicense.org")
             assert get_name(14) == "https://openfontlicense.org"
-            for code, glyph_name in cmap.items():
-                source_glyph = read_glyph(chr(code))
-                rows, shift = source_glyph.rows, source_glyph.lsb
-                width = shift + len(rows[0]) + source_glyph.rsb
-                assert font["hmtx"][glyph_name][0] == width * pitch
-                glyph = font["glyf"][glyph_name]
-                assert font["hmtx"][glyph_name][1] == getattr(glyph, "xMin", 0)
+            for code, glyph_id in cmap.items():
+                rows, shift, width = expected(chr(code))
+                assert font["hmtx"][glyph_id][0] == width * pitch
+                glyph = font["glyf"][glyph_id]
+                assert font["hmtx"][glyph_id][1] == getattr(glyph, "xMin", 0)
                 centers = [((shift + x + 0.5) * pitch, (GRID["baseline_row"] - y - 0.5) * pitch)
                            for y, row in enumerate(rows) for x, cell in enumerate(row)
                            if cell == "#" or (complete and cell == "x")]
@@ -235,19 +267,16 @@ def pitch_of(font):
 
 
 def test_side_bearings_and_kerning_are_whole_cells(builds):
-    sys.path.insert(0, str(ROOT / "scripts"))
-    from observed import glyph_name, read_glyph
-
     with TTFont(builds["variants"]) as font:
         pitch = pitch_of(font)
-        for char in CHARS:
+        for char in GRIDS:
             glyph = read_glyph(char)
             assert glyph.lsb in (0, 1, 2) and glyph.rsb in (0, 1, 2)
             assert font["hmtx"][glyph_name(char)][0] % pitch == 0
         values = []
         for lookup in font["GPOS"].table.LookupList.Lookup:
-            for table in lookup.SubTable:
-                for record in table.Class1Record:
+            for table in lookup.SubTable if lookup.LookupType == 2 else []:
+                for record in getattr(table, "Class1Record", []):
                     values += [r.Value1.XAdvance for r in record.Class2Record if r.Value1]
         assert values and all(v % pitch == 0 for v in values)
         assert set(v for v in values if v) >= {-pitch, -2 * pitch, -3 * pitch, -4 * pitch, -5 * pitch}
@@ -270,13 +299,12 @@ def test_kerning_source_rejects_bad_lines(tmp_path, line):
 def test_variants_obey_rules_and_differ(builds):
     sys.path.insert(0, str(ROOT / "scripts"))
     from holes import Shape, holes_of, variants
-    from observed import glyph_name, read_glyph
 
     with TTFont(builds["variants"]) as font:
         order = set(font.getGlyphOrder())
         widths = font["hmtx"]
         counted = 0
-        for char in CHARS:
+        for char in GRIDS:
             base = read_glyph(char).rows
             shape, holes = Shape(base), holes_of(base)
             assert not shape.violations(holes), char
@@ -294,18 +322,25 @@ def test_variants_obey_rules_and_differ(builds):
                 assert contours == font["glyf"][name].numberOfContours
             assert len({frozenset(s) for s in sets}) == len(sets), char
         assert counted >= 2 * 60
+        # A composed letter takes its base's holes and variants: é cycles like e.
+        for char in COMPOSED:
+            base = composition(char)[0]
+            name, base_name = glyph_name(char), glyph_name(base)
+            for n in range(1, 3):
+                assert (f"{name}.v{n}" in order) == (f"{base_name}.v{n}" in order), char
 
 
 def test_calt_cycles_variants_unless_disabled(builds):
     with TTFont(builds["variants"]) as font:
         features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
-        assert features == ["calt"]
+        assert features == ["calt", "ccmp"]
         order = font.getGlyphOrder()
         assert any(name.endswith(".v2") for name in order)
     with TTFont(builds["plain"]) as font:
-        assert "GSUB" not in font
+        features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
+        assert features == ["ccmp"]
         assert not any(".v" in name for name in font.getGlyphOrder())
-        assert "GPOS" in font
+        assert {r.FeatureTag for r in font["GPOS"].table.FeatureList.FeatureRecord} == {"kern", "mark"}
 
 
 def test_build_rejects_holes_that_break_the_rules(project):
@@ -317,3 +352,94 @@ def test_build_rejects_holes_that_break_the_rules(project):
     path.write_text(head + "\n\n" + "\n".join(rows) + "\n", encoding="utf-8")
     result = run(project, "build", check=False)
     assert result.returncode and "uni0048" in result.stderr
+
+
+def ink(rows):
+    return {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell != "."}
+
+
+def test_accents_keep_a_clear_row():
+    """Marks above sit in rows 1-6 over capitals and above the x-height over lowercase, with an empty row
+    between mark and letter; marks below sit under the baseline."""
+    for char in COMPOSED:
+        base, marks = composition(char)
+        base_rows = read_glyph(base).rows
+        rows, pad = compose(base, base_rows, marks)
+        letter = {(x + pad, y) for x, y in ink(base_rows)}
+        added = ink(rows) - letter
+        assert added, char
+        above = [y for _, y in added if y < min(y for _, y in letter)]
+        below = [y for _, y in added if y > BASELINE]
+        assert len(above) + len(below) == len(added), char
+        if any(kind(m) == "top" for m in marks):
+            assert max(above) <= min(y for _, y in letter) - 2, char
+            assert max(above) <= (CAP_TOP if base.isupper() else X_TOP) - 2, char
+        else:
+            assert not above, char
+
+
+def test_combining_marks_match_precomposed_letters(builds, tmp_path):
+    """A base followed by combining marks (as in NFD text) puts the dots where the precomposed letter has them.
+
+    HarfBuzz would recompose such a sequence into the precomposed glyph, so the sequences are shaped with a copy of
+    the font that has no composed letters: the GPOS mark feature and the ccmp dotless i and j do the work.
+    """
+    import uharfbuzz as hb
+    from fontTools import subset
+
+    full = builds["plain"]
+    bare = tmp_path / "bare.ttf"
+    options = subset.Options(layout_features=["*"], glyph_names=True, notdef_outline=True, name_IDs=["*"])
+    with TTFont(full) as font:
+        subsetter = subset.Subsetter(options)
+        subsetter.populate(unicodes=[ord(c) for c in CHARS if c not in COMPOSED])
+        subsetter.subset(font)
+        font.save(bare)
+
+    def dots(path, text):
+        with TTFont(path) as font:
+            glyf, order = font["glyf"], font.getGlyphOrder()
+            buf = hb.Buffer()
+            buf.add_str(text)
+            buf.guess_segment_properties()
+            hb.shape(hb.Font(hb.Face(hb.Blob.from_file_path(str(path)))), buf, {"calt": False})
+            out, x = set(), 0
+            for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+                glyph = glyf[order[info.codepoint]]
+                assert order[info.codepoint] != ".notdef", text
+                start = 0
+                for end in getattr(glyph, "endPtsOfContours", []):
+                    xs, ys = zip(*glyph.coordinates[start:end + 1])
+                    out.add((x + pos.x_offset + (min(xs) + max(xs)) // 2,
+                             pos.y_offset + (min(ys) + max(ys)) // 2))
+                    start = end + 1
+                x += pos.x_advance
+            return out
+
+    assert len(COMPOSED) >= 130
+    wrong = []
+    for char in COMPOSED:
+        text = unicodedata.normalize("NFD", char)
+        if text[0] in COMMA_CEDILLA:
+            # The precomposed Latvian and Livonian letters take a comma below; U+0327 itself stays a cedilla.
+            text = text.replace("\u0327", "\u0326")
+        if dots(bare, text) != dots(full, char):
+            wrong.append(char)
+    assert not wrong
+
+
+def test_kerning_classes_include_composed_letters(builds):
+    with TTFont(builds["variants"]) as font:
+        pairs = [t for lookup in font["GPOS"].table.LookupList.Lookup if lookup.LookupType == 2
+                 for t in lookup.SubTable if t.Format == 2]
+        assert pairs
+        undotted = {v: k for k, v in DOTLESS.items()}
+        for table in pairs:
+            first, second = table.ClassDef1.classDefs, table.ClassDef2.classDefs
+            covered = set(table.Coverage.glyphs)
+            for char in COMPOSED:
+                base = glyph_name(undotted.get(composition(char)[0], composition(char)[0]))
+                name = glyph_name(char)
+                assert (base in covered) == (name in covered), char
+                assert first.get(base, 0) == first.get(name, 0), char
+                assert second.get(base, 0) == second.get(name, 0), char

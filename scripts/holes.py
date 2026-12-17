@@ -15,7 +15,7 @@ Run this script to fill the base grids up to the target level; `--check` only re
 import argparse
 import random
 
-from observed import CHARS, CONFIG, GLYPHS, glyph_name, read_glyph
+from observed import CONFIG, GLYPHS, glyph_name, grid_chars, read_glyph
 
 HOLES = CONFIG["holes"]
 ORTHOGONAL = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -230,7 +230,7 @@ def main():
     args = parser.parse_args()
     total = missing = 0
     problems = []
-    for char in CHARS:
+    for char in grid_chars():
         glyph = read_glyph(char)
         shape = Shape(glyph.rows)
         current = holes_of(glyph.rows)

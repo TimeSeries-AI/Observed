@@ -10,12 +10,15 @@ import math
 import os
 import time
 import tomllib
+import unicodedata
 from pathlib import Path
 
 import ufoLib2
 
+from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
-from observed import CHARS, CONFIG, FONT, GRID, ROOT, glyph_name, read_glyph, read_kerning, reference
+from observed import (CHARS, CONFIG, COPIES, DOTLESS, FONT, GRID, MARKS_ABOVE, ROOT, SPACING, composition,
+                      glyph_name, read_glyph, read_kerning, reference)
 
 GRID_VARIANTS = CONFIG["holes"]["variants"]
 
@@ -61,9 +64,13 @@ def draw(glyph, rows, pitch, dot, complete, shift=0):
 def kerning(pitch, order):
     """Feature code for the class kerning in sources/kerning.tsv, with each value in whole cells."""
     classes, pairs = read_kerning()
-    # A class holds its base glyphs and any generated variants of them, such as uni0054.v1.
-    members = {name: [g for c in chars for g in order if g.split(".")[0] == glyph_name(c)]
-               for name, chars in classes.items()}
+    undotted = {v: k for k, v in DOTLESS.items()}
+    # A class holds its characters, the letters composed on them (such as é with e), and the generated variants
+    # of both, such as uni0054.v1.
+    members = {}
+    for name, chars in classes.items():
+        composed = [c for c in CHARS if (found := composition(c)) and undotted.get(found[0], found[0]) in chars]
+        members[name] = [g for c in [*chars, *composed] for g in order if g.split(".")[0] == glyph_name(c)]
     used = sorted({name for left, right, _ in pairs for name in (left, right)})
     lines = [f"{name} = [{' '.join(members[name])}];" for name in used]
     lines.append("feature kern {")
@@ -94,6 +101,16 @@ def alternates(order):
     return "\n".join(lines) + "\n"
 
 
+def dotless(order):
+    """Feature code that drops the dot of i and j before a combining mark above, as in i and U+0301."""
+    above = [glyph_name(m) for m in MARKS_ABOVE]
+    dotted = " ".join(glyph_name(c) for c in DOTLESS)
+    plain = " ".join(glyph_name(c) for c in DOTLESS.values())
+    return ("lookup soft_dotted {\n"
+            f"    sub [{dotted}]' [{' '.join(above)}] by [{plain}];\n"
+            "} soft_dotted;\nfeature ccmp {\n    lookup soft_dotted;\n} ccmp;\n")
+
+
 def write_ufo(path, complete=False, with_variants=True):
     """Write the UFO for Regular, or for Complete, and return its path."""
     source = reference()
@@ -107,28 +124,74 @@ def write_ufo(path, complete=False, with_variants=True):
     ufo = ufoLib2.Font()
     order = [".notdef"]
     ufo.newGlyph(".notdef").width = GRID["space_columns"] * pitch
-    problems, extra = [], []
+    problems, extra, marks, bases = [], [], [], []
+
+    def anchor(glyph, name, cell, shift):
+        x, y = cell
+        glyph.appendAnchor({"name": name, "x": (shift + x + 0.5) * pitch, "y": (BASELINE - y + 0.5) * pitch})
+
+    def add(name, rows, width, shift, unicode=None):
+        glyph = ufo.newGlyph(name)
+        if unicode is not None:
+            glyph.unicodes = [unicode]
+        glyph.width = width
+        draw(glyph, rows, pitch, dot, complete, shift)
+        return glyph
+
     for char in sorted(CHARS):
-        glyph = read_glyph(char)
         name = glyph_name(char)
-        problems += [f"{name} ({char}): {p}" for p in Shape(glyph.rows).violations(holes_of(glyph.rows))]
-        target = ufo.newGlyph(name)
-        target.unicodes = [ord(char)]
-        target.width = (glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch
-        draw(target, glyph.rows, pitch, dot, complete, glyph.lsb)
         order.append(name)
+        if char in COPIES:
+            copy = read_glyph(COPIES[char])
+            add(name, copy.rows, (copy.lsb + len(copy.rows[0]) + copy.rsb) * pitch, copy.lsb, ord(char))
+            continue
+        if char in SPACING:
+            # A spacing accent is its combining mark with one empty cell on each side.
+            mark = read_glyph(SPACING[char])
+            add(name, mark.rows, (1 + len(mark.rows[0])) * pitch, 1, ord(char))
+            continue
+        found = composition(char)
+        if found:
+            base_char, mark_chars = found
+            base = read_glyph(base_char)
+            forms = [base.rows]
+            if with_variants and not complete:
+                forms += variants(base_char, base.rows)
+            width = (base.lsb + len(base.rows[0]) + base.rsb) * pitch
+            for n, rows in enumerate(forms):
+                composed, pad = compose(base_char, rows, mark_chars)
+                add(f"{name}.v{n}" if n else name, composed, width, base.lsb - pad, None if n else ord(char))
+                if n:
+                    extra.append(f"{name}.v{n}")
+            bases.append(name)
+            continue
+        glyph = read_glyph(char)
+        problems += [f"{name} ({char}): {p}" for p in Shape(glyph.rows).violations(holes_of(glyph.rows))]
+        if unicodedata.category(char) == "Mn":
+            # A combining mark has no advance; the mark feature places it on the letter before it.
+            shift = -len(glyph.rows[0])
+            target = add(name, glyph.rows, 0, shift, ord(char))
+            anchor(target, "_" + kind(char), mark_anchor(char, glyph.rows), shift)
+            marks.append(name)
+            continue
+        target = add(name, glyph.rows, (glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch, glyph.lsb, ord(char))
+        if unicodedata.category(char).startswith("L"):
+            for anchor_name in ("top", "bottom", "ogonek"):
+                anchor(target, anchor_name, base_anchor(char, glyph.rows, anchor_name), glyph.lsb)
+        bases.append(name)
         # Complete draws every dot, so its variants would repeat the base.
         if with_variants and not complete:
             for n, rows in enumerate(variants(char, glyph.rows), 1):
-                alternate = ufo.newGlyph(f"{name}.v{n}")
-                alternate.width = target.width
-                draw(alternate, rows, pitch, dot, complete, glyph.lsb)
+                alternate = add(f"{name}.v{n}", rows, target.width, glyph.lsb)
                 extra.append(alternate.name)
     if problems:
         raise ValueError("missing dots break the rules in scripts/holes.py:\n" + "\n".join(problems))
     order += sorted(extra)
     ufo.glyphOrder = order
-    ufo.features.text = alternates(order) + kerning(pitch, order)
+    ufo.features.text = dotless(order) + alternates(order) + kerning(pitch, order)
+    categories = {name: "base" for name in bases}
+    categories.update({name: "mark" for name in marks})
+    ufo.lib["public.openTypeCategories"] = categories
 
     family = FONT["family"] + (" Complete" if complete else "")
     style = FONT["style"]

@@ -2,6 +2,7 @@
 
 import hashlib
 import tomllib
+import unicodedata
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -15,7 +16,14 @@ GLYPHS = SOURCES / "glyphs"
 CONFIG = tomllib.loads((SOURCES / "config.toml").read_text(encoding="utf-8"))
 FONT = CONFIG["font"]
 GRID = CONFIG["grid"]
-CHARS = "".join(map(chr, range(32, 127))) + "–—‘’“”…·×"
+# Google Fonts Latin Core (the GF_Latin_Core set of the glyphsets package, 319 characters). A test checks this
+# list against the package.
+CHARS = "".join(map(chr, range(32, 127))) + (
+    "\u00a0¡¢£¥§¨©ª«®¯°´¶·¸º»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"
+    "ĀāĂăĄąĆćĊċČčĎďĐđĒēĖėĘęĚěĞğĠġĢģĦħĪīĮįİıĶķĹĺĻļĽľŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŤťŪūŮůŰűŲųŴŵŶŷŸŹźŻżŽž"
+    "ȘșȚțȷˆˇ˘˙˚˛˜˝\u0300\u0301\u0302\u0303\u0304\u0306\u0307\u0308\u030a\u030b\u030c\u0326\u0327\u0328"
+    "ẀẁẂẃẄẅẞỲỳ–—‘’‚“”„•…‹›€™−"
+)
 SIDES = ("lsb", "rsb")
 MAX_SIDE = 2
 
@@ -123,3 +131,39 @@ def read_kerning(path=SOURCES / "kerning.tsv"):
         else:
             raise ValueError(f"{where}: expected a class or a pair line")
     return classes, pairs
+
+
+# Composition. A character with a canonical Unicode decomposition (such as é, e and U+0301) is composed in the
+# build from its base grid and its mark grids, on whole cells, unless it has a grid of its own that overrides the
+# rule. The spacing accents (such as ´) are drawn from their combining marks, and the no-break space copies the
+# space. Every other character has its own grid.
+MARKS_ABOVE = "\u0300\u0301\u0302\u0303\u0304\u0306\u0307\u0308\u030a\u030b\u030c"
+MARKS_BELOW = "\u0326\u0327"  # Comma below and cedilla, centred under the base
+OGONEK = "\u0328"              # Hangs from the right end of the base's last row
+SPACING = {"¨": "\u0308", "¯": "\u0304", "´": "\u0301", "¸": "\u0327", "ˆ": "\u0302", "ˇ": "\u030c",
+           "˘": "\u0306", "˙": "\u0307", "˚": "\u030a", "˛": "\u0328", "˜": "\u0303", "˝": "\u030b"}
+COPIES = {"\u00a0": " "}
+DOTLESS = {"i": "ı", "j": "ȷ"}  # Soft-dotted bases lose their dot under a mark above
+COMMA_CEDILLA = "GKLNgklnr"     # Latvian and Livonian cedilla letters take a comma below
+
+
+def composition(char):
+    """Return (base, marks) for a composed character, or None when it is drawn from its own grid."""
+    if (GLYPHS / f"{glyph_name(char)}.txt").exists() or char in SPACING or char in COPIES:
+        return None
+    fields = unicodedata.decomposition(char).split()
+    if not fields or fields[0].startswith("<"):
+        return None
+    base, *marks = (chr(int(f, 16)) for f in fields)
+    while (inner := unicodedata.decomposition(base).split()) and not inner[0].startswith("<"):
+        base, marks = chr(int(inner[0], 16)), [chr(int(f, 16)) for f in inner[1:]] + marks
+    if any(m in MARKS_ABOVE for m in marks):
+        base = DOTLESS.get(base, base)
+    if base in COMMA_CEDILLA:
+        marks = ["\u0326" if m == "\u0327" else m for m in marks]
+    return base, marks
+
+
+def grid_chars():
+    """The characters drawn from a grid of their own, marks included."""
+    return [c for c in CHARS if composition(c) is None and c not in SPACING and c not in COPIES]

@@ -6,7 +6,7 @@ import random
 
 from fontTools.pens.pointInsidePen import PointInsidePen
 
-from observed import CHARS, CONFIG, GLYPHS, GRID, glyph_name, header, reference
+from observed import CONFIG, GLYPHS, GRID, glyph_name, grid_chars, header, reference
 
 MISSING = CONFIG["missing"]
 SAMPLES = ((0, 0), (-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25))
@@ -75,7 +75,8 @@ def main():
     font = reference()
     GLYPHS.mkdir(exist_ok=True)
     written = 0
-    for char in CHARS:
+    chars = grid_chars()
+    for char in chars:
         path = GLYPHS / f"{glyph_name(char)}.txt"
         draft_header = header(char) + "status: draft\n\n"
         if path.exists() and (not args.force or not path.read_text(encoding="utf-8").startswith(draft_header)):
@@ -83,7 +84,7 @@ def main():
         rows = mask(sample(font, char), char)
         path.write_text(draft_header + "\n".join(rows) + "\n", encoding="utf-8")
         written += 1
-    print(f"Wrote {written} drafts, kept {len(CHARS) - written} existing grids.")
+    print(f"Wrote {written} drafts, kept {len(chars) - written} existing grids.")
 
 
 if __name__ == "__main__":

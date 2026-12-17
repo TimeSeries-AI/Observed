@@ -11,4 +11,5 @@ pythonpath = ["scripts"]
 dev = [
     "fontmake>=3.12.2",
     "gftools>=0.10.10",
+    "glyphsets>=1.1.3",
 ]

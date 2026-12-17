@@ -33,8 +33,8 @@ and the reader recovers the letter anyway.
 
 ## Build
 
-Use Python 3.11 or newer and `uv` from the repository root. The checked-in grids cover printable ASCII and
-– — ‘ ’ “ ” … · ×. Both scripts verify the SHA-256 of the local Schibsted Grotesk reference before using it.
+Use Python 3.11 or newer and `uv` from the repository root. The fonts cover Google Fonts Latin Core (319
+characters): accented letters are composed from the letter and mark grids, as `sources/glyphs/README.md` describes. Both scripts verify the SHA-256 of the local Schibsted Grotesk reference before using it.
 
 ```sh
 uv sync --locked

@@ -6,6 +6,9 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
+2026-12-17 Observed Regular 0.1.0 (unreleased). Hand-reviewed 22 grids. Distinguished the three dashes,
+           paired quotes, asterisk, percent sign, upright stems and dotted zero. Shortened the r arm,
+           opened g and e, and redrew the tilde. Added regression checks for dash advances and zero.
 2026-12-17 Observed Regular 0.1.0 (unreleased). Added 104 editable draft grids sampled at weight 760,
            deterministic missing dots, reproducible TTF and WOFF2 builds, and tests. The specimen compares
            Regular with a Complete variant that restores the missing dots for legibility checks.

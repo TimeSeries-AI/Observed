@@ -17,8 +17,8 @@ import ufoLib2
 
 from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
-from observed import (CHARS, CONFIG, COPIES, DOTLESS, FIGURES, FONT, GRID, MARKS_ABOVE, ROOT, SPACING, composition,
-                      glyph_name, read_glyph, read_kerning, reference)
+from observed import (CARRIERS, CHARS, CONFIG, COPIES, DOTLESS, FIGURES, FONT, GRID, MARKS_ABOVE, ROOT, SOFT_DOTTED,
+                      SPACING, composition, glyph_name, read_glyph, read_kerning, reference)
 
 GRID_VARIANTS = CONFIG["holes"]["variants"]
 
@@ -110,10 +110,10 @@ def tabular(pairs):
 
 
 def dotless(order):
-    """Feature code that drops the dot of i and j before a combining mark above, as in i and U+0301."""
+    """Feature code that drops the dot of i, j and į before a combining mark above, as in i and U+0301."""
     above = [glyph_name(m) for m in MARKS_ABOVE]
-    dotted = " ".join(glyph_name(c) for c in DOTLESS)
-    plain = " ".join(glyph_name(c) for c in DOTLESS.values())
+    dotted = " ".join([*(glyph_name(c) for c in DOTLESS), *(glyph_name(c) for c in SOFT_DOTTED)])
+    plain = " ".join([*(glyph_name(c) for c in DOTLESS.values()), *(f"{glyph_name(c)}.dotless" for c in SOFT_DOTTED)])
     return ("lookup soft_dotted {\n"
             f"    sub [{dotted}]' [{' '.join(above)}] by [{plain}];\n"
             "} soft_dotted;\nfeature ccmp {\n    lookup soft_dotted;\n} ccmp;\n")
@@ -131,12 +131,17 @@ def write_ufo(path, complete=False, with_variants=True):
 
     ufo = ufoLib2.Font()
     order = [".notdef"]
-    ufo.newGlyph(".notdef").width = GRID["space_columns"] * pitch
     problems, extra, marks, bases = [], [], [], []
 
     def anchor(glyph, name, cell, shift):
         x, y = cell
         glyph.appendAnchor({"name": name, "x": (shift + x + 0.5) * pitch, "y": (BASELINE - y + 0.5) * pitch})
+
+    def anchors(glyph, char, rows, shift):
+        """Give a letter (or the dotted circle) the anchors that the mark feature attaches marks to."""
+        if unicodedata.category(char).startswith("L") or char in CARRIERS:
+            for anchor_name in ("top", "bottom", "ogonek"):
+                anchor(glyph, anchor_name, base_anchor(char, rows, anchor_name), shift)
 
     def add(name, rows, width, shift, unicode=None):
         glyph = ufo.newGlyph(name)
@@ -145,6 +150,19 @@ def write_ufo(path, complete=False, with_variants=True):
         glyph.width = width
         draw(glyph, rows, pitch, dot, complete, shift)
         return glyph
+
+    # The .notdef glyph is a plain box the height of a capital, one cell thick, so a missing character shows as
+    # a box that no dot pattern can be mistaken for.
+    notdef = ufo.newGlyph(".notdef")
+    notdef.width = 8 * pitch
+    pen = notdef.getPen()
+    cap = GRID["cap_rows"] * pitch
+    for (x0, y0, x1, y1), clockwise in (((pitch // 2, 0, 7 * pitch - pitch // 2, cap), True),
+                                        ((pitch // 2 + pitch, pitch, 6 * pitch - pitch // 2, cap - pitch), False)):
+        corners = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
+        for i, point in enumerate(corners if clockwise else corners[::-1]):
+            (pen.lineTo if i else pen.moveTo)(point)
+        pen.closePath()
 
     for char in sorted(CHARS):
         name = glyph_name(char)
@@ -168,29 +186,40 @@ def write_ufo(path, complete=False, with_variants=True):
             width = (base.lsb + len(base.rows[0]) + base.rsb) * pitch
             for n, rows in enumerate(forms):
                 composed, pad = compose(base_char, rows, mark_chars)
-                add(f"{name}.v{n}" if n else name, composed, width, base.lsb - pad, None if n else ord(char))
+                form = f"{name}.v{n}" if n else name
+                anchors(add(form, composed, width, base.lsb - pad, None if n else ord(char)),
+                        base_char, composed, base.lsb - pad)
+                bases.append(form)
                 if n:
-                    extra.append(f"{name}.v{n}")
-            bases.append(name)
+                    extra.append(form)
+            if char in SOFT_DOTTED:
+                # The soft-dotted letter (such as i with ogonek) loses its dot under a mark above, as i and j do.
+                plain_base = DOTLESS[base_char]
+                composed, pad = compose(plain_base, read_glyph(plain_base).rows, mark_chars)
+                form = f"{name}.dotless"
+                anchors(add(form, composed, width, base.lsb - pad), plain_base, composed, base.lsb - pad)
+                bases.append(form)
+                extra.append(form)
             continue
         glyph = read_glyph(char)
         problems += [f"{name} ({char}): {p}" for p in Shape(glyph.rows).violations(holes_of(glyph.rows))]
         if unicodedata.category(char) == "Mn":
-            # A combining mark has no advance; the mark feature places it on the letter before it.
-            shift = -len(glyph.rows[0])
+            # A combining mark has no advance, and its anchor sits half a cell left of the origin, so the mark
+            # feature always moves it onto the letter before it.
+            shift = -(mark_anchor(char, glyph.rows)[0] + 1)
             target = add(name, glyph.rows, 0, shift, ord(char))
             anchor(target, "_" + kind(char), mark_anchor(char, glyph.rows), shift)
             marks.append(name)
             continue
         target = add(name, glyph.rows, (glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch, glyph.lsb, ord(char))
-        if unicodedata.category(char).startswith("L"):
-            for anchor_name in ("top", "bottom", "ogonek"):
-                anchor(target, anchor_name, base_anchor(char, glyph.rows, anchor_name), glyph.lsb)
+        anchors(target, char, glyph.rows, glyph.lsb)
         bases.append(name)
-        # Complete draws every dot, so its variants would repeat the base.
+        # Complete draws every dot, so its variants would repeat the base. A variant takes its base's anchors.
         if with_variants and not complete:
             for n, rows in enumerate(variants(char, glyph.rows), 1):
                 alternate = add(f"{name}.v{n}", rows, target.width, glyph.lsb)
+                anchors(alternate, char, rows, glyph.lsb)
+                bases.append(alternate.name)
                 extra.append(alternate.name)
     # The default figures are proportional, each with its own advance. The tabular figures (tnum) share the advance
     # of the widest figure, in whole cells, with each figure's dots centred in it (rounded to the left), so that a
@@ -218,6 +247,9 @@ def write_ufo(path, complete=False, with_variants=True):
     categories = {name: "base" for name in bases}
     categories.update({name: "mark" for name in marks})
     ufo.lib["public.openTypeCategories"] = categories
+    # Glyph names stay as generated (uniXXXX), except that Google Fonts asks for the space to be named "space".
+    ufo.lib["public.postscriptNames"] = {name: "space" if name == "uni0020" else name for name in order}
+    ufo.lib["public.openTypeMeta"] = {"dlng": ["Latn"], "slng": ["Latn"]}
 
     family = FONT["family"] + (" Complete" if complete else "")
     style = FONT["style"]
@@ -265,7 +297,7 @@ def write_ufo(path, complete=False, with_variants=True):
     info.openTypeOS2TypoLineGap = 0
     info.openTypeOS2WinAscent = ascender
     info.openTypeOS2WinDescent = -descender
-    info.openTypeOS2Selection = [7]  # USE_TYPO_METRICS
+    info.openTypeOS2Selection = [7, 8]  # USE_TYPO_METRICS, WWS (the naming is weight-width-slope)
     info.postscriptFontName = ps_name
     info.postscriptUnderlinePosition = post.underlinePosition
     info.postscriptUnderlineThickness = post.underlineThickness

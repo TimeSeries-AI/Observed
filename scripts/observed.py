@@ -16,14 +16,17 @@ GLYPHS = SOURCES / "glyphs"
 CONFIG = tomllib.loads((SOURCES / "config.toml").read_text(encoding="utf-8"))
 FONT = CONFIG["font"]
 GRID = CONFIG["grid"]
-# Google Fonts Latin Core (the GF_Latin_Core set of the glyphsets package, 319 characters). A test checks this
-# list against the package.
+# Google Fonts Latin Core (the GF_Latin_Core set of the glyphsets package, 319 characters), plus the dotted
+# circle. A test checks this list against the package.
 CHARS = "".join(map(chr, range(32, 127))) + (
     "\u00a0¡¢£¥§¨©ª«®¯°´¶·¸º»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"
     "ĀāĂăĄąĆćĊċČčĎďĐđĒēĖėĘęĚěĞğĠġĢģĦħĪīĮįİıĶķĹĺĻļĽľŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŤťŪūŮůŰűŲųŴŵŶŷŸŹźŻżŽž"
     "ȘșȚțȷˆˇ˘˙˚˛˜˝\u0300\u0301\u0302\u0303\u0304\u0306\u0307\u0308\u030a\u030b\u030c\u0326\u0327\u0328"
     "ẀẁẂẃẄẅẞỲỳ–—‘’‚“”„•…‹›€™−"
 )
+# Beyond Latin Core: the dotted circle, which shows a combining mark on its own.
+CARRIERS = "\u25cc"
+CHARS += CARRIERS
 FIGURES = "0123456789"
 SIDES = ("lsb", "rsb")
 MAX_SIDE = 2
@@ -145,6 +148,7 @@ SPACING = {"¨": "\u0308", "¯": "\u0304", "´": "\u0301", "¸": "\u0327", "ˆ":
            "˘": "\u0306", "˙": "\u0307", "˚": "\u030a", "˛": "\u0328", "˜": "\u0303", "˝": "\u030b"}
 COPIES = {"\u00a0": " "}
 DOTLESS = {"i": "ı", "j": "ȷ"}  # Soft-dotted bases lose their dot under a mark above
+SOFT_DOTTED = "į"               # Composed soft-dotted letters that also get a dotless form for a mark above
 COMMA_CEDILLA = "GKLNgklnr"     # Latvian and Livonian cedilla letters take a comma below
 
 

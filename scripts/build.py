@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 
+from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
 
 from observed import FONT, ROOT
@@ -24,9 +25,16 @@ def build(complete=False, with_variants=True):
     # Overlaps and contour direction are kept as drawn: each dot is its own clockwise quadratic contour.
     subprocess.run(
         [sys.executable, "-m", "fontmake", "-u", str(ufo), "-o", "ttf", "--output-path", str(ttf),
-         "--keep-overlaps", "--keep-direction", "--no-production-names"],
+         "--keep-overlaps", "--keep-direction"],
         check=True, capture_output=True, text=True,
     )
+    with TTFont(ttf) as font:
+        # A STAT table places the single static style on the weight and italic axes, as Google Fonts expects.
+        buildStatTable(font, [
+            {"tag": "wght", "name": "Weight", "values": [{"value": 400, "name": "Regular", "flags": 0x2}]},
+            {"tag": "ital", "name": "Italic", "values": [{"value": 0, "name": "Roman", "flags": 0x2}]},
+        ], elidedFallbackName=2)
+        font.save(ttf)
     print(ttf)
     with TTFont(ttf) as font:
         font.flavor = "woff2"

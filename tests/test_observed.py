@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
 GRID = tomllib.loads((SOURCES / "config.toml").read_text())["grid"]
 sys.path.insert(0, str(ROOT / "scripts"))
-from compose import BASELINE, CAP_TOP, X_TOP, compose, kind  # noqa: E402
-from observed import (CHARS, COMMA_CEDILLA, COPIES, DOTLESS, SPACING, composition, glyph_name, grid_chars,  # noqa: E402
+from compose import BASELINE, CAP_TOP, X_TOP, compose, kind, mark_anchor  # noqa: E402
+from observed import (CARRIERS, CHARS, COMMA_CEDILLA, COPIES, DOTLESS, SPACING, composition, glyph_name, grid_chars,  # noqa: E402
                       read_glyph)
 
 GRIDS = grid_chars()
@@ -36,7 +36,7 @@ def expected(char):
         rows, pad = compose(found[0], glyph.rows, found[1])
         return rows, glyph.lsb - pad, width
     if unicodedata.category(char) == "Mn":
-        return glyph.rows, -len(glyph.rows[0]), 0
+        return glyph.rows, -(mark_anchor(char, glyph.rows)[0] + 1), 0
     return glyph.rows, glyph.lsb, width
 
 
@@ -68,8 +68,8 @@ def test_rejects_changed_skeleton(project):
 def test_characters_are_google_fonts_latin_core():
     from glyphsets import unicodes_per_glyphset
 
-    assert len(CHARS) == len(set(CHARS)) == 319
-    assert set(map(ord, CHARS)) == set(unicodes_per_glyphset("GF_Latin_Core"))
+    assert len(CHARS) == len(set(CHARS)) == 319 + len(CARRIERS)
+    assert set(map(ord, CHARS)) - set(map(ord, CARRIERS)) == set(unicodes_per_glyphset("GF_Latin_Core"))
 
 
 def test_grid_coverage_and_spacing():
@@ -272,7 +272,7 @@ def test_side_bearings_and_kerning_are_whole_cells(builds):
         for char in GRIDS:
             glyph = read_glyph(char)
             assert glyph.lsb in (0, 1, 2) and glyph.rsb in (0, 1, 2)
-            assert font["hmtx"][glyph_name(char)][0] % pitch == 0
+            assert font["hmtx"][font.getBestCmap()[ord(char)]][0] % pitch == 0
         values = []
         for lookup in font["GPOS"].table.LookupList.Lookup:
             for table in lookup.SubTable if lookup.LookupType == 2 else []:
@@ -503,3 +503,14 @@ def test_requirements_match_the_lock_file():
             name, _, version = line.partition("==")
             pinned[norm(name)] = version.strip()
     assert pinned == locked
+
+
+def test_google_fonts_tables(builds):
+    with TTFont(builds["variants"]) as font:
+        assert [a.AxisTag for a in font["STAT"].table.DesignAxisRecord.Axis] == ["wght", "ital"]
+        assert font["meta"].data == {"dlng": "Latn", "slng": "Latn"}
+        assert font.getBestCmap()[0x20] == "space"
+        assert font["OS/2"].fsSelection & (1 << 8)
+        assert font["glyf"][".notdef"].numberOfContours == 2
+        # The dotted circle carries marks shown alone.
+        assert font.getBestCmap()[0x25CC] == "uni25CC"

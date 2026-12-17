@@ -27,7 +27,9 @@ and the reader recovers the letter anyway.
   - `x` marks a dot that is missing by design.
 
   The grids are drafted automatically from the skeleton, then corrected by hand.
-- **The build** compiles the grids into TTF and WOFF2 with `scripts/build.py`. It is reproducible from the sources.
+- **The build** writes the grids, side bearings, kerning and variants into a UFO (`scripts/ufo.py`, generated
+  under `build/ufo/`, not committed) and compiles it with fontmake into TTF and WOFF2 (`scripts/build.py`). It is
+  byte-reproducible from the sources; `SOURCE_DATE_EPOCH` sets the timestamps.
 
 ## Build
 
@@ -36,13 +38,13 @@ Use Python 3.11 or newer and `uv` from the repository root. The checked-in grids
 
 ```sh
 uv sync --locked
-uv run --locked python scripts/build.py
-uv run --locked python scripts/build.py --complete
+sources/build.sh
 uv run --locked pytest -q
 ```
 
-The first build writes `build/Observed-Regular.ttf` and `build/Observed-Regular.woff2`. The second writes
-`Observed-Complete` in both formats, restoring the missing dots for legibility checks only. Open
+`sources/build.sh` builds everything: `build/Observed-Regular.ttf` and `.woff2`, and `Observed-Complete` in both
+formats, which restores the missing dots for legibility checks only and is not shipped. To build one of them,
+run `uv run --locked python scripts/build.py` with or without `--complete`. Open
 [`specimen/index.html`](specimen/index.html) locally after both builds to compare them at four sizes in light and
 dark, with the spacing strings, the kerning pairs and the variants with `calt` on and off.
 

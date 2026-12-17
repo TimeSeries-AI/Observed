@@ -162,6 +162,8 @@ def test_reproducible_font_and_cell_placement(project, complete):
     first = [path.read_bytes() for path in paths]
     run(project, "build", *args)
     assert [path.read_bytes() for path in paths] == first
+    # The binaries come from a UFO generated from the grids under build/, which is never committed.
+    assert (project / "build/ufo" / f"{name}.ufo" / "fontinfo.plist").is_file()
     for path in paths:
         with TTFont(path) as font:
             cmap = font.getBestCmap()

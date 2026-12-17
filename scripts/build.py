@@ -8,6 +8,7 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
+from holes import Shape, holes_of
 from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_glyph, read_kerning, reference
 
 TIMESTAMP = 3880310400  # 2026-12-17 00:00 UTC in the OpenType epoch
@@ -62,10 +63,14 @@ def build(complete):
     cmap = {ord(c): glyph_name(c) for c in sorted(CHARS)}
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     advances = {".notdef": round(GRID["space_columns"] * pitch)}
+    problems = []
     for code, name in cmap.items():
         glyph = read_glyph(chr(code))
+        problems += [f"{name} ({chr(code)}): {p}" for p in Shape(glyph.rows).violations(holes_of(glyph.rows))]
         glyphs[name] = outline(glyph.rows, pitch, dot, complete, glyph.lsb)
         advances[name] = round((glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch)
+    if problems:
+        raise ValueError("missing dots break the rules in scripts/holes.py:\n" + "\n".join(problems))
 
     builder = FontBuilder(source["head"].unitsPerEm)
     builder.updateHead(created=TIMESTAMP, modified=TIMESTAMP, fontRevision=0.1)

@@ -57,8 +57,22 @@ empty columns across all rows. Use periods for all padding and keep the row coun
 ## How the draft is sampled
 
 The sampler checks the centre and four quarter-offset points of each cell. Three or more hits make a dot.
-Only change a dot to `x` where at least three of its four orthogonal neighbours are occupied. Two missing
-dots must differ by at least three columns or at least three rows, or both.
+Drafts withhold dots with the stricter `[missing]` settings in `config.toml`.
+
+## Missing dots
+
+Reviewed grids follow the rules in [`scripts/holes.py`](../../scripts/holes.py), with the `[holes]` settings, and the
+build refuses a grid that breaks them:
+
+- a missing dot sits inside a stroke, where at least three of its four orthogonal neighbours are occupied;
+- never on the end cell of a stroke, at a junction (a cell whose runs across and down are both longer than four
+  cells), or on a separate mark of fewer than 24 dots, such as a tittle, a period, a comma or a quote mark;
+- two missing dots are never adjacent, even diagonally, and a stroke loses at most one dot per cross-section;
+- two missing dots in a row along one stroke never sit on the same side of it (left or right of a stem, top or
+  bottom of a bar).
+
+`uv run --locked python scripts/holes.py` keeps every `x` that obeys the rules and adds missing dots until each glyph
+reaches 15% of its dots or no cell can take one. `--check` only reports grids that break the rules.
 
 Drafts with fewer than 12 dots keep them all. Otherwise the target is 15% rounded to the nearest whole dot,
 capped at 14. The sampler prefers positions that block the fewest remaining choices, breaking ties with a

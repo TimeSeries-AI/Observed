@@ -14,9 +14,16 @@ trailing_columns = 1
 space_columns = 3
 tittle_gap = 1
 
-[missing]
+[missing]            # Draft sampling only; reviewed grids follow [holes]
 ratio = 0.15
 cap = 14
 min_dots = 12
 min_neighbours = 3
 min_distance = 3    # Chebyshev distance, in cells
+
+[holes]               # Missing dots in reviewed grids and their variants; see scripts/holes.py
+ratio = 0.15
+min_part = 24         # Separate marks smaller than this (periods, commas, quote marks, tittles) stay whole
+min_neighbours = 3
+min_distance = 2      # Chebyshev distance, in cells: holes are never adjacent, even diagonally
+variants = 2          # Generated variants per glyph, besides the base

@@ -54,6 +54,45 @@ Column 0 is the first occupied column. Leave exactly one empty column after the 
 Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is three
 empty columns across all rows. Use periods for all padding and keep the row count fixed.
 
+## Marks
+
+The fourteen combining marks have grids of their own, `uni0300.txt` to `uni0328.txt`: grave, acute, circumflex,
+tilde, macron, breve, dot above, diaeresis, ring, double acute and caron above the letter; comma below and cedilla
+below it; and the ogonek. Draw a mark above in the rows above the cap height and a mark below in the rows under
+the baseline: the spacing accents use the grid as drawn, and the build moves the mark into place for each letter.
+
+A combining mark has no advance. The build places its anchor half a cell left of its origin, so the GPOS `mark`
+feature always moves it onto the letter before it. The spacing accents (´ ¨ ˆ ˇ and the others) are drawn from the
+same mark grids with an advance, and the no-break space copies the space. The dotted circle U+25CC has its own
+grid and carries a mark shown alone.
+
+## Composition
+
+A character with a canonical Unicode decomposition, such as é (e and U+0301), has no grid file. The build composes
+it from the base grid and the mark grids, on whole cells, by the anchor rules in
+[`scripts/compose.py`](../../scripts/compose.py):
+
+- **Above:** a mark above keeps one clear row (`mark_gap`) above the base: above the cap height for capitals,
+  above the round lowercase height (row 10) for lowercase, and above the letter itself where it is taller, as for
+  l. It is centred on the columns of the base's top four rows.
+- **Below:** a cedilla or a comma below is centred on the base's three lowest rows above the descender.
+- **Ogonek:** the ogonek hangs from the rightmost dot of the base's last row above the descender.
+- **Dotless bases:** i and j lose their tittle under a mark above, so í is composed from ı. Latvian cedilla
+  letters (Ģ Ķ ķ Ļ ļ Ņ ņ) take the comma below.
+
+Centres round to the left, so every offset is a whole number of cells. The same anchors go into the GPOS `mark`
+feature, so a base followed by a combining mark puts the mark on the same cells as the precomposed letter, and a
+test checks that they match. A composed letter takes its base's side bearings, kerning classes and missing dots,
+and its variants follow the base's. Editing the base or the mark changes every letter built from it at the next
+build.
+
+## Overrides
+
+A grid file for a composable character overrides the rule. Five do: ď ľ Ľ ť take a short comma right of the stem
+in place of a caron over a tall letter, and ģ takes a turned comma above. Mark an override `reviewed`, as for any
+grid. Other accented-looking letters have no canonical decomposition and always have their own grids: Ð Đ đ Ħ ħ
+Ł ł Ø ø Æ æ Œ œ Þ þ ß ẞ ı ȷ.
+
 ## How the draft is sampled
 
 The sampler checks the centre and four quarter-offset points of each cell. Three or more hits make a dot.

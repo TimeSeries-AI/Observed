@@ -53,8 +53,10 @@ test checks that the two agree.
 `sources/build.sh` builds everything: `build/Observed-Regular.ttf` and `.woff2`, and `Observed-Complete` in both
 formats, which restores the missing dots for legibility checks only and is not shipped. To build one of them,
 run `uv run --locked python scripts/build.py` with or without `--complete`. Open
-[`documentation/specimen/index.html`](documentation/specimen/index.html) locally after both builds to compare them at four sizes in light and
-dark, with the spacing strings, the kerning pairs and the variants with `calt` on and off.
+[`documentation/specimen/index.html`](documentation/specimen/index.html) locally after both builds to compare them at four sizes in
+light and dark: the character set, every accented letter, pangrams in nine European languages, punctuation and
+symbols, proportional and tabular figures, the spacing strings, the kerning pairs and the variants with `calt` on
+and off.
 
 Every build applies the side bearings from the grids and the class kerning in
 [`sources/kerning.tsv`](sources/kerning.tsv), compiled to a GPOS `kern` feature in whole cells. It also checks each
@@ -103,9 +105,36 @@ and [sampling settings](sources/config.toml).
 `uv run --locked python scripts/holes.py` adds missing dots to the grids up to the `[holes]` level within the rules,
 keeping every existing one that obeys them. `--check` only reports grids that break the rules.
 
+## Google Fonts readiness
+
+The repository follows the layout Google Fonts expects: `OFL.txt`, `AUTHORS.txt`, `CONTRIBUTORS.txt`,
+`FONTLOG.txt`, `documentation/` with the specimen and `image1.png`, `fonts/ttf/` and `fonts/webfonts/`, the sources
+under `sources/` with `sources/build.sh`, and `requirements.txt`.
+
+The fonts carry what the Google Fonts profile checks:
+
+- **Coverage:** Google Fonts Latin Core (319 characters), plus the dotted circle U+25CC that shows a combining
+  mark on its own. Combining marks attach through the GPOS `mark` feature, and `ccmp` swaps i and j for their
+  dotless forms before a mark above.
+- **Metadata:** the licence string and URL of the SIL Open Font License 1.1, `fsType` 0, a STAT table on the
+  weight and italic axes, the WWS bit, and a `meta` table for Latin.
+- **Vertical metrics:** typo, hhea and win metrics agree: ascender 2016, descender −576, line gap 0, so a line
+  is 2592 units (126.6% of the em) on every platform, and every glyph, accents included, fits inside them.
+- **Hinting:** none. Autohinting moved dots off their even grid under FreeType and changed nothing under Core Text
+  or HarfBuzz, so the fonts ship unhinted. A `gasp` table asks for smoothing at every size, and a `prep` program
+  turns on dropout control, as `gftools fix-nonhinting` does.
+
+Fontspector's `googlefonts` profile reports one failure: Google Fonts wants a version of at least 1.000 and the font
+is 0.300. The warnings it still gives are expected for this design or wait on onboarding: a dot font has many more
+contours than the reference fonts, which also makes the TTF large (about 3.3 MB; the WOFF2 is about 33 KB); the
+accents U+02D8 to U+030C sit outside the `latin` subset until a `METADATA.pb` declares `latin-ext`; the vendor ID
+`TSAI` is not registered; the carons of ď ľ Ľ ť are drawn by hand, which the caron check cannot read; and the
+separators U+2028 and U+2029, the rupee sign and some auxiliary letters of Catalan, Czech and other languages are
+outside Latin Core.
+
 ## Status
 
-Work in progress. Not released.
+Version 0.300. Not released.
 
 ## License
 

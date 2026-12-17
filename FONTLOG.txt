@@ -6,6 +6,14 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
+2026-12-17 Observed Regular 0.300 (unreleased). Prepared for Google Fonts. Built through a UFO with
+           fontmake. Extended coverage from 104 characters to Google Fonts Latin Core (319), with accented
+           letters composed from base and mark grids by anchor rules, a GPOS mark feature for combining
+           marks, five hand-drawn overrides (ď ľ Ľ ť ģ) and the dotted circle. Added tabular figures under
+           tnum; the default figures stay proportional. Set the licence URL to openfontlicense.org,
+           fsType 0, matching vertical metrics (2016/-576, line gap 0), STAT, meta and a box .notdef.
+           Ships unhinted with gasp and dropout control. Added AUTHORS.txt, CONTRIBUTORS.txt,
+           documentation/, the committed fonts in fonts/ and requirements.txt.
 2026-12-17 Observed Regular 0.1.0 (unreleased). Enlarged the dots from 0.42 to 0.48 of the pitch, so
            headlines ink like body text on platforms that do not embolden type (about 0.20 mean
            ink, as Schibsted Grotesk 400 at 16 px). Advances and spacing are unchanged.

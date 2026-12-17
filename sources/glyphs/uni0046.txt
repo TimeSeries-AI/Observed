@@ -1,6 +1,6 @@
 char: F
 unicode: U+0046
-status: draft
+status: reviewed
 
 ............
 ............

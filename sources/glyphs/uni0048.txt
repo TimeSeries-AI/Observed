@@ -1,6 +1,6 @@
 char: H
 unicode: U+0048
-status: draft
+status: reviewed
 
 ...............
 ...............

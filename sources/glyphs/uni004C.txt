@@ -1,6 +1,6 @@
 char: L
 unicode: U+004C
-status: draft
+status: reviewed
 
 ............
 ............

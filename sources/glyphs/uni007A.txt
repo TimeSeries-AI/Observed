@@ -1,6 +1,6 @@
 char: z
 unicode: U+007A
-status: draft
+status: reviewed
 
 ...........
 ...........

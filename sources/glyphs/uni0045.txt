@@ -1,6 +1,6 @@
 char: E
 unicode: U+0045
-status: draft
+status: reviewed
 
 ............
 ............

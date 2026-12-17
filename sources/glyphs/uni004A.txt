@@ -1,6 +1,6 @@
 char: J
 unicode: U+004A
-status: draft
+status: reviewed
 
 ............
 ............

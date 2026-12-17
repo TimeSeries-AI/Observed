@@ -72,13 +72,14 @@
   }
   .samples {
     font: var(--size)/1.18 Observed, sans-serif;
+    font-variant-numeric: normal;
     overflow-wrap: anywhere;
     padding-top: 24px;
   }
   .complete .samples { font-family: "Observed Complete", sans-serif; }
   .phrases p { text-wrap: balance; }
   .phrases p + p { margin-top: .4em; }
-  .charset, .confusables, .spacing, .kerning, .variants, footer {
+  .charset, .accents, .languages, .symbols, .figures, .confusables, .spacing, .kerning, .variants, footer {
     border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
     margin-top: 28px;
     padding-top: 24px;
@@ -96,7 +97,10 @@
     color: color-mix(in srgb, currentColor 62%, transparent);
   }
   .samples p + small { margin-top: 18px; }
+  .languages p + p { margin-top: .3em; }
   .no-kern { font-kerning: none; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .pnum { font-variant-numeric: proportional-nums; }
   .calt-off { font-feature-settings: "calt" 0; }
   footer { font-size: 14px; padding-top: 16px; }
   footer strong { font-weight: 600; }
@@ -126,7 +130,35 @@
         <p><span>ABCDEFGHIJKLM</span><wbr><span>NOPQRSTUVWXYZ</span></p>
         <p><span>abcdefghijklm</span><wbr><span>nopqrstuvwxyz</span></p>
         <p>0123456789</p>
-        <p><span>!"#$%&amp;'()*+,-./</span><wbr><span>:;&lt;=&gt;?@</span> <span>[\]^_`{|}~</span> <span>–—‘’“”…·×</span></p>
+        <p><span>!"#$%&amp;'()*+,-./</span><wbr><span>:;&lt;=&gt;?@</span> <span>[\]^_`{|}~</span></p>
+      </div>
+      <div class="accents">
+        <small>Accents</small>
+        <p><span>ÀÁÂÃÄÅÆÇÈÉÊËÌ</span><wbr><span>ÍÎÏÐÑÒÓÔÕÖØÙÚ</span><wbr><span>ÛÜÝÞĀĂĄĆĊČĎĐĒ</span><wbr><span>ĖĘĚĞĠĢĦĪĮİĶĹĻ</span><wbr><span>ĽŁŃŅŇŐŒŔŘŚŞŠŤ</span><wbr><span>ŪŮŰŲŴŶŸŹŻŽȘȚẀ</span><wbr><span>ẂẄẞỲ</span></p>
+        <p><span>àáâãäåæçèéêëì</span><wbr><span>íîïðñòóôõöøùú</span><wbr><span>ûüýþÿāăąćċčďđ</span><wbr><span>ēėęěğġģħīįıķĺ</span><wbr><span>ļľłńņňőœŕřśşš</span><wbr><span>ťūůűųŵŷźżžșțȷ</span><wbr><span>ẁẃẅỳßªº</span></p>
+        <p><span>i ı ï í</span> <span>ð đ Ð Đ</span> <span>ß ẞ</span> <span>o ø O Ø</span> <span>ģ ķ ļ ņ ș ț</span> <span>ď ľ ť Ľ</span></p>
+      </div>
+      <div class="languages">
+        <small>French, German, Spanish, Portuguese, Italian, Dutch, Danish, Swedish, Norwegian</small>
+        <p lang="fr">Voix ambiguë d’un cœur qui au zéphyr préfère les jattes de kiwis.</p>
+        <p lang="de">Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich.</p>
+        <p lang="es">El veloz murciélago hindú comía feliz cardillo y kiwi. La cigüeña tocaba el saxofón detrás del palenque de paja.</p>
+        <p lang="pt">Luís argüia à Júlia que «brações, fé, chá, óxido, pôr, zângão» eram palavras do português.</p>
+        <p lang="it">Quel fez sghembo copre davanti; perché è già lì?</p>
+        <p lang="nl">Pa’s wijze lynx bezag vroom het fikse aquaduct.</p>
+        <p lang="da">Høj bly gom vandt fræk sexquiz på wc.</p>
+        <p lang="sv">Flygande bäckasiner söka hwila på mjuka tuvor.</p>
+        <p lang="nb">Vår sære Zulu fra badeøya spilte jo whist og quickstep i min taxi.</p>
+      </div>
+      <div class="symbols">
+        <small>Punctuation and symbols</small>
+        <p><span>¡Hola! ¿Qué?</span> <span>«Oui» ‹non›</span> <span>„Ja“ ‚ja‘</span> <span>“Yes” ‘yes’</span> <span>a–b a—b …</span>
+          <span>• · ¶ §</span> <span>© ® ™ °</span> <span>× ÷ − ¢ £ ¥ €</span> <span>¨ ¯ ´ ¸ ˆ ˇ ˘ ˙ ˚ ˛ ˜ ˝</span> <span>◌́ ◌̈ ◌̧</span></p>
+      </div>
+      <div class="figures">
+        <small>Figures, proportional and tabular (tnum)</small>
+        <p class="pnum"><span>1111.00</span> <span>2026.12</span> <span>0.300</span> <span>89,104</span></p>
+        <p class="tnum"><span>1111.00</span> <span>2026.12</span> <span>0.300</span> <span>89,104</span></p>
       </div>
       <div class="confusables">
         <span>il1I|</span> <span>O0o</span> <span>rn m</span> <span>cl d</span>
@@ -181,7 +213,7 @@
         pair.append(column);
       }
       const footer = document.createElement("footer");
-      footer.innerHTML = "<strong>Observed Regular &nbsp; 0.1.0</strong><span>Time-Series.AI</span>";
+      footer.innerHTML = "<strong>Observed Regular &nbsp; 0.300</strong><span>Time-Series.AI</span>";
       sheet.append(pair, footer);
       document.querySelector("main").append(sheet);
     }

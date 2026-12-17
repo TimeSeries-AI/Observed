@@ -8,8 +8,10 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-from holes import Shape, holes_of
-from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_glyph, read_kerning, reference
+from holes import Shape, holes_of, variants
+from observed import CHARS, CONFIG, FONT, GRID, ROOT, glyph_name, read_glyph, read_kerning, reference
+
+GRID_VARIANTS = CONFIG["holes"]["variants"]
 
 TIMESTAMP = 3880310400  # 2026-12-17 00:00 UTC in the OpenType epoch
 
@@ -54,7 +56,29 @@ def kerning(pitch, order):
     return "\n".join(lines) + "\n"
 
 
-def build(complete):
+def alternates(order):
+    """Feature code that cycles the generated variants by context, after the method of Lab DJR.
+
+    Each glyph with variants takes the form after the one before it: a plain glyph (any base form, or any
+    glyph without variants) is followed by variant 1, variant 1 by variant 2, and variant 2 by the base. The
+    substitution runs left to right, so each step sees the form already chosen for the glyph before it.
+    """
+    count = GRID_VARIANTS
+    bases = [name for name in order if f"{name}.v1" in order]
+    if not bases:
+        return ""
+    plain = [name for name in order if "." not in name.lstrip(".")]
+    lines = [f"@calt_plain = [{' '.join(plain)}];", f"@calt_base = [{' '.join(bases)}];"]
+    lines += [f"@calt_v{n} = [{' '.join(f'{b}.v{n}' for b in bases)}];" for n in range(1, count + 1)]
+    lines.append("lookup calt_cycle {")
+    for n in range(count - 1, 0, -1):
+        lines.append(f"    sub @calt_v{n} @calt_base' by @calt_v{n + 1};")
+    lines.append("    sub @calt_plain @calt_base' by @calt_v1;")
+    lines += ["} calt_cycle;", "feature calt {", "    lookup calt_cycle;", "} calt;"]
+    return "\n".join(lines) + "\n"
+
+
+def build(complete, with_variants=True):
     source = reference()
     os2 = source["OS/2"]
     hhea = source["hhea"]
@@ -63,14 +87,21 @@ def build(complete):
     cmap = {ord(c): glyph_name(c) for c in sorted(CHARS)}
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     advances = {".notdef": round(GRID["space_columns"] * pitch)}
-    problems = []
+    problems, extra, extra_advances = [], {}, {}
     for code, name in cmap.items():
         glyph = read_glyph(chr(code))
         problems += [f"{name} ({chr(code)}): {p}" for p in Shape(glyph.rows).violations(holes_of(glyph.rows))]
         glyphs[name] = outline(glyph.rows, pitch, dot, complete, glyph.lsb)
         advances[name] = round((glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch)
+        # Complete draws every dot, so its variants would repeat the base.
+        if with_variants and not complete:
+            for n, rows in enumerate(variants(chr(code), glyph.rows), 1):
+                extra[f"{name}.v{n}"] = outline(rows, pitch, dot, complete, glyph.lsb)
+                extra_advances[f"{name}.v{n}"] = advances[name]
     if problems:
         raise ValueError("missing dots break the rules in scripts/holes.py:\n" + "\n".join(problems))
+    glyphs.update(sorted(extra.items()))
+    advances.update(extra_advances)
 
     builder = FontBuilder(source["head"].unitsPerEm)
     builder.updateHead(created=TIMESTAMP, modified=TIMESTAMP, fontRevision=0.1)
@@ -87,7 +118,7 @@ def build(complete):
     )
     builder.setupPost(underlinePosition=source["post"].underlinePosition,
                       underlineThickness=source["post"].underlineThickness)
-    addOpenTypeFeaturesFromString(builder.font, kerning(pitch, list(glyphs)))
+    addOpenTypeFeaturesFromString(builder.font, alternates(list(glyphs)) + kerning(pitch, list(glyphs)))
 
     family = FONT["family"] + (" Complete" if complete else "")
     style = FONT["style"]
@@ -118,4 +149,6 @@ def build(complete):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--complete", action="store_true", help="restore x cells for legibility tests")
-    build(parser.parse_args().complete)
+    parser.add_argument("--no-variants", action="store_true", help="leave out the generated variants and calt")
+    args = parser.parse_args()
+    build(args.complete, not args.no_variants)

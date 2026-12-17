@@ -162,26 +162,27 @@ class Shape:
     def target(self):
         return round(len(self.cells) * HOLES["ratio"]) if self.eligible else 0
 
-    def place(self, seed, keep=(), avoid=()):
-        """Choose holes deterministically: keep `keep`, never use `avoid`, and fill up to the target.
+    def place(self, seed, keep=(), avoid=(), count=None):
+        """Choose holes deterministically: keep `keep`, never use `avoid`, and fill up to `count` or the target.
 
         Each attempt shuffles the candidates with a seeded generator and adds them greedily. The attempt
         that places the most holes wins; the earliest wins a tie.
         """
         keep, best = set(keep), None
+        target = self.target() if count is None else count
         candidates = sorted(self.eligible - keep - set(avoid), key=lambda c: (c[1], c[0]))
         for attempt in range(ATTEMPTS):
             order = candidates[:]
             random.Random(seed * 1000 + attempt).shuffle(order)
             holes = set(keep)
             for cell in order:
-                if len(holes) >= self.target():
+                if len(holes) >= target:
                     break
                 if self.compatible(cell, holes):
                     holes.add(cell)
             if best is None or len(holes) > len(best):
                 best = holes
-            if len(best) >= self.target():
+            if len(best) >= target:
                 break
         return best
 
@@ -194,8 +195,33 @@ def holes_of(rows):
     return {(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "x"}
 
 
-def seed(char, variant=0):
-    return ord(char) * 7919 + variant * 104729
+def seed(char, variant=0, retry=0):
+    return ord(char) * 7919 + variant * 104729 + retry * 1299709
+
+
+VARIANT_RETRIES = 8  # Further seeds tried when a variant repeats an earlier hole set
+
+
+def variants(char, rows):
+    """Rows for each generated variant of a base grid, or [] when the glyph has none.
+
+    Variant n draws the same occupied cells with a different set of holes, chosen by the same rules and the
+    same count as the base. A glyph gets variants only when every one can be distinct from the base and
+    from the others.
+    """
+    shape, base = Shape(rows), holes_of(rows)
+    if not base:
+        return []
+    found = [base]
+    for variant in range(1, HOLES["variants"] + 1):
+        for retry in range(VARIANT_RETRIES):
+            holes = shape.place(seed(char, variant, retry), count=len(base))
+            if len(holes) == len(base) and holes not in found:
+                found.append(holes)
+                break
+        else:
+            return []
+    return [shape.draw(holes) for holes in found[1:]]
 
 
 def main():

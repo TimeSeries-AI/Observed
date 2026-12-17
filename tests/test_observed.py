@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -514,3 +515,8 @@ def test_google_fonts_tables(builds):
         assert font["glyf"][".notdef"].numberOfContours == 2
         # The dotted circle carries marks shown alone.
         assert font.getBestCmap()[0x25CC] == "uni25CC"
+        # Unhinted, with smoothing at every size and dropout control on.
+        assert "fpgm" not in font and font["gasp"].gaspRange == {0xFFFF: 0x000F}
+        expected = ttProgram.Program()
+        expected.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
+        assert font["prep"].program.getBytecode() == expected.getBytecode()

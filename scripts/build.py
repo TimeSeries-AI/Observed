@@ -10,7 +10,8 @@ import subprocess
 import sys
 
 from fontTools.otlLib.builder import buildStatTable
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables import ttProgram
 
 from observed import FONT, ROOT
 from ufo import EPOCH, write_ufo
@@ -34,6 +35,14 @@ def build(complete=False, with_variants=True):
             {"tag": "wght", "name": "Weight", "values": [{"value": 400, "name": "Regular", "flags": 0x2}]},
             {"tag": "ital", "name": "Italic", "values": [{"value": 0, "name": "Roman", "flags": 0x2}]},
         ], elidedFallbackName=2)
+        # The font ships unhinted: hinting moved the dots off their even grid under FreeType and changed nothing
+        # under Core Text or HarfBuzz. A gasp table asks for smoothing at every size, and the prep program turns on
+        # dropout control so that a dot smaller than a pixel still shows, as gftools fix-nonhinting does.
+        font["gasp"] = newTable("gasp")
+        font["gasp"].gaspRange = {0xFFFF: 0x000F}
+        font["prep"] = newTable("prep")
+        font["prep"].program = ttProgram.Program()
+        font["prep"].program.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
         font.save(ttf)
     print(ttf)
     with TTFont(ttf) as font:

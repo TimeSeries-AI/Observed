@@ -1,5 +1,7 @@
 # Observed
 
+![Observed set in three sizes, with accented letters, figures and currency signs](documentation/image1.png)
+
 Observed is a dot typeface in which every letter is partially observed. Each glyph is sampled on a regular grid, and
 some of its dots are missing on purpose, yet you read it without effort.
 
@@ -42,10 +44,16 @@ sources/build.sh
 uv run --locked pytest -q
 ```
 
+`sources/build.sh` copies the shipped font into `fonts/ttf/Observed-Regular.ttf` and
+`fonts/webfonts/Observed-Regular.woff2`. Both are committed, and a test checks that they equal a fresh build. Without
+`uv`, install the pinned tools with `pip install -r requirements.txt`; the file is exported from `uv.lock` with
+`uv export --locked --no-hashes --no-emit-project --all-groups --format requirements-txt -o requirements.txt`, and a
+test checks that the two agree.
+
 `sources/build.sh` builds everything: `build/Observed-Regular.ttf` and `.woff2`, and `Observed-Complete` in both
 formats, which restores the missing dots for legibility checks only and is not shipped. To build one of them,
 run `uv run --locked python scripts/build.py` with or without `--complete`. Open
-[`specimen/index.html`](specimen/index.html) locally after both builds to compare them at four sizes in light and
+[`documentation/specimen/index.html`](documentation/specimen/index.html) locally after both builds to compare them at four sizes in light and
 dark, with the spacing strings, the kerning pairs and the variants with `calt` on and off.
 
 Every build applies the side bearings from the grids and the class kerning in

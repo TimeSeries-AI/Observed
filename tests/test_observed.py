@@ -478,3 +478,28 @@ def test_figures_are_proportional_with_tabular_forms(builds):
         assert len(set(names[:4])) == 3
         names, advances = shape(text, {})
         assert not any(n.endswith(".tnum") for n in names) and len(set(advances)) > 1
+
+
+def test_committed_fonts_equal_a_fresh_build(project):
+    run(project, "build")
+    run(project, "ship")
+    shipped = sorted(p.relative_to(ROOT) for p in (ROOT / "fonts").rglob("*") if p.is_file())
+    assert shipped == [Path("fonts/ttf/Observed-Regular.ttf"), Path("fonts/webfonts/Observed-Regular.woff2")]
+    for path in shipped:
+        assert (project / path).read_bytes() == (ROOT / path).read_bytes(), path
+
+
+def test_requirements_match_the_lock_file():
+    def norm(name):
+        return name.lower().replace("_", "-").replace(".", "-")
+
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["name"]
+    locked = {norm(p["name"]): p["version"] for p in lock["package"] if norm(p["name"]) != norm(project)}
+    pinned = {}
+    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split(";")[0].strip()
+        if line and not line.startswith("#"):
+            name, _, version = line.partition("==")
+            pinned[norm(name)] = version.strip()
+    assert pinned == locked

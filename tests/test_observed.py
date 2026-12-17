@@ -194,7 +194,8 @@ def test_reproducible_font_and_cell_placement(project, complete):
                 start = 0
                 for (cx, cy), end in zip(centers, getattr(glyph, "endPtsOfContours", [])):
                     xs, ys = zip(*glyph.coordinates[start:end + 1])
-                    assert (min(xs), max(xs), min(ys), max(ys)) == (cx - 40, cx + 40, cy - 40, cy + 40)
+                    r = round(pitch * GRID["radius"])
+                    assert (min(xs), max(xs), min(ys), max(ys)) == (cx - r, cx + r, cy - r, cy + r)
                     assert any(not flag & 1 for flag in glyph.flags[start:end + 1])
                     start = end + 1
 

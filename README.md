@@ -75,6 +75,16 @@ uv run --locked python scripts/build.py --no-variants
 
 The Complete build never has variants, because it has no missing dots.
 
+### Figures
+
+The default figures are proportional: each keeps the width of its grid. The `tnum` feature swaps them for tabular
+figures, which share the advance of the widest figure (14 cells) with their dots centred, so columns of numbers
+line up. Their missing-dot variants keep the tabular width.
+
+```css
+font-variant-numeric: tabular-nums;
+```
+
 ### Draft and review
 
 `uv run --locked python scripts/draft.py` samples the weight-760 reference for any missing grid files. Add

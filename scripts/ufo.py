@@ -17,7 +17,7 @@ import ufoLib2
 
 from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
-from observed import (CHARS, CONFIG, COPIES, DOTLESS, FONT, GRID, MARKS_ABOVE, ROOT, SPACING, composition,
+from observed import (CHARS, CONFIG, COPIES, DOTLESS, FIGURES, FONT, GRID, MARKS_ABOVE, ROOT, SPACING, composition,
                       glyph_name, read_glyph, read_kerning, reference)
 
 GRID_VARIANTS = CONFIG["holes"]["variants"]
@@ -70,7 +70,9 @@ def kerning(pitch, order):
     members = {}
     for name, chars in classes.items():
         composed = [c for c in CHARS if (found := composition(c)) and undotted.get(found[0], found[0]) in chars]
-        members[name] = [g for c in [*chars, *composed] for g in order if g.split(".")[0] == glyph_name(c)]
+        # Tabular figures keep their fixed advance, so they are never kerned.
+        members[name] = [g for c in [*chars, *composed] for g in order
+                         if g.split(".")[0] == glyph_name(c) and not g.endswith(".tnum")]
     used = sorted({name for left, right, _ in pairs for name in (left, right)})
     lines = [f"{name} = [{' '.join(members[name])}];" for name in used]
     lines.append("feature kern {")
@@ -99,6 +101,12 @@ def alternates(order):
     lines.append("    sub @calt_plain @calt_base' by @calt_v1;")
     lines += ["} calt_cycle;", "feature calt {", "    lookup calt_cycle;", "} calt;"]
     return "\n".join(lines) + "\n"
+
+
+def tabular(pairs):
+    """Feature code that swaps each figure, and each of its variants, for its tabular form."""
+    lines = [f"    sub {name} by {tnum};" for name, tnum in pairs]
+    return "feature tnum {\n" + "\n".join(lines) + "\n} tnum;\n"
 
 
 def dotless(order):
@@ -184,11 +192,29 @@ def write_ufo(path, complete=False, with_variants=True):
             for n, rows in enumerate(variants(char, glyph.rows), 1):
                 alternate = add(f"{name}.v{n}", rows, target.width, glyph.lsb)
                 extra.append(alternate.name)
+    # The default figures are proportional, each with its own advance. The tabular figures (tnum) share the advance
+    # of the widest figure, in whole cells, with each figure's dots centred in it (rounded to the left), so that a
+    # variant keeps its tabular width too.
+    digits = {char: read_glyph(char) for char in FIGURES}
+    columns = max(g.lsb + len(g.rows[0]) + g.rsb for g in digits.values())
+    pairs = []
+    for char, glyph in digits.items():
+        name = glyph_name(char)
+        shift = (columns + 1 - len(glyph.rows[0])) // 2
+        forms = [glyph.rows]
+        if with_variants and not complete:
+            forms += variants(char, glyph.rows)
+        for n, rows in enumerate(forms):
+            form = f"{name}.v{n}" if n else name
+            add(f"{form}.tnum", rows, columns * pitch, shift)
+            extra.append(f"{form}.tnum")
+            bases.append(f"{form}.tnum")
+            pairs.append((form, f"{form}.tnum"))
     if problems:
         raise ValueError("missing dots break the rules in scripts/holes.py:\n" + "\n".join(problems))
     order += sorted(extra)
     ufo.glyphOrder = order
-    ufo.features.text = dotless(order) + alternates(order) + kerning(pitch, order)
+    ufo.features.text = dotless(order) + alternates(order) + tabular(pairs) + kerning(pitch, order)
     categories = {name: "base" for name in bases}
     categories.update({name: "mark" for name in marks})
     ufo.lib["public.openTypeCategories"] = categories

@@ -333,12 +333,12 @@ def test_variants_obey_rules_and_differ(builds):
 def test_calt_cycles_variants_unless_disabled(builds):
     with TTFont(builds["variants"]) as font:
         features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
-        assert features == ["calt", "ccmp"]
+        assert features == ["calt", "ccmp", "tnum"]
         order = font.getGlyphOrder()
         assert any(name.endswith(".v2") for name in order)
     with TTFont(builds["plain"]) as font:
         features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
-        assert features == ["ccmp"]
+        assert features == ["ccmp", "tnum"]
         assert not any(".v" in name for name in font.getGlyphOrder())
         assert {r.FeatureTag for r in font["GPOS"].table.FeatureList.FeatureRecord} == {"kern", "mark"}
 
@@ -443,3 +443,38 @@ def test_kerning_classes_include_composed_letters(builds):
                 assert (base in covered) == (name in covered), char
                 assert first.get(base, 0) == first.get(name, 0), char
                 assert second.get(base, 0) == second.get(name, 0), char
+
+
+def test_figures_are_proportional_with_tabular_forms(builds):
+    import uharfbuzz as hb
+
+    from observed import FIGURES
+
+    path = builds["variants"]
+    font = hb.Font(hb.Face(hb.Blob.from_file_path(str(path))))
+    with TTFont(path) as tt:
+        pitch, order, hmtx = pitch_of(tt), tt.getGlyphOrder(), tt["hmtx"]
+        assert len({hmtx[glyph_name(c)][0] for c in FIGURES}) > 1
+        widths = {hmtx[name][0] for name in order if name.endswith(".tnum")}
+        assert len(widths) == 1 and widths.pop() == max(hmtx[glyph_name(c)][0] for c in FIGURES)
+        for char in FIGURES:
+            glyph = tt["glyf"][f"{glyph_name(char)}.tnum"]
+            left, right = glyph.xMin, hmtx[f"{glyph_name(char)}.tnum"][0] - glyph.xMax
+            # Whole cells, centred: the two sides differ by at most one cell, the extra cell on the right.
+            assert left % pitch == round(pitch * (0.5 - GRID["radius"])) % pitch
+            assert 0 <= (right - left) <= pitch, char
+
+        def shape(text, features):
+            buf = hb.Buffer()
+            buf.add_str(text)
+            buf.guess_segment_properties()
+            hb.shape(font, buf, features)
+            return [order[i.codepoint] for i in buf.glyph_infos], [p.x_advance for p in buf.glyph_positions]
+
+        text = "0000111" + FIGURES
+        names, advances = shape(text, {"tnum": True})
+        assert all(n.endswith(".tnum") for n in names) and len(set(advances)) == 1
+        # The variants still cycle under tnum.
+        assert len(set(names[:4])) == 3
+        names, advances = shape(text, {})
+        assert not any(n.endswith(".tnum") for n in names) and len(set(advances)) > 1

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observed Regular · Type specimen</title>
+<style>
+  @font-face {
+    font-family: Observed;
+    src: url("../build/Observed-Regular.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Observed Complete";
+    src: url("../build/Observed-Complete.woff2") format("woff2");
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    --margin: clamp(20px, 3vw, 64px);
+    --ink: #11131b;
+    --paper: #fff;
+    --accent: #4941c9;
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.4 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, p { margin: 0; font: inherit; }
+  header, nav, h2, footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  header {
+    margin: 0 var(--margin);
+    padding: 24px 0;
+    border-bottom: 1px solid currentColor;
+  }
+  h1 { font: 64px/1.1 Observed, sans-serif; }
+  nav { font-weight: 550; }
+  nav div { display: flex; align-items: center; gap: 6px; }
+  nav span { margin-right: 8px; }
+  a { color: var(--accent); padding: 6px; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 3px; }
+  section {
+    color: var(--ink);
+    background: var(--paper);
+    padding: 32px var(--margin) 24px;
+  }
+  .dark {
+    --ink: #fafafe;
+    --paper: #11131b;
+    --accent: #b7b3ff;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--margin);
+  }
+  h2 { font-size: 20px; font-weight: 550; letter-spacing: -.02em; }
+  h2 span { display: inline-flex; align-items: center; gap: 14px; }
+  h2 span::before {
+    content: "";
+    width: 63px;
+    height: 9px;
+    background: radial-gradient(circle, var(--accent) 3px, transparent 3.5px) left / 9px 9px;
+  }
+  .partial h2 span::before {
+    mask-image: linear-gradient(to right, black 27px, transparent 27px 36px, black 36px);
+  }
+  .samples {
+    font: var(--size)/1.18 Observed, sans-serif;
+    overflow-wrap: anywhere;
+    padding-top: 24px;
+  }
+  .complete .samples { font-family: "Observed Complete", sans-serif; }
+  .phrases p { text-wrap: balance; }
+  .phrases p + p { margin-top: .4em; }
+  .charset, .confusables, footer {
+    border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    margin-top: 28px;
+    padding-top: 24px;
+  }
+  .samples span { display: inline-block; max-width: 100%; }
+  .confusables {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .16em .8em;
+  }
+  footer { font-size: 14px; padding-top: 16px; }
+  footer strong { font-weight: 600; }
+  @media (max-width: 850px) {
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+    nav { gap: 4px 18px; }
+  }
+</style>
+
+<header>
+  <h1>Observed</h1>
+  <nav aria-label="Jump to a specimen">
+    <div id="light"><span>Light</span></div>
+    <div id="dark"><span>Dark</span></div>
+  </nav>
+</header>
+<main></main>
+<template>
+  <article>
+    <h2><span></span><small></small></h2>
+    <div class="samples">
+      <div class="phrases">
+        <p>Towards unified &amp; intelligent <span>time series</span> analysis</p>
+        <p>Partially observed, by definition</p>
+      </div>
+      <div class="charset">
+        <p><span>ABCDEFGHIJKLM</span><wbr><span>NOPQRSTUVWXYZ</span></p>
+        <p><span>abcdefghijklm</span><wbr><span>nopqrstuvwxyz</span></p>
+        <p>0123456789</p>
+        <p><span>!"#$%&amp;'()*+,-./</span><wbr><span>:;&lt;=&gt;?@</span> <span>[\]^_`{|}~</span> <span>–—‘’“”…·×</span></p>
+      </div>
+      <div class="confusables">
+        <span>il1I|</span> <span>O0o</span> <span>rn m</span> <span>cl d</span>
+        <span>fi fl ff</span> <span>vv w</span> <span>5S 2Z 8B</span>
+      </div>
+    </div>
+  </article>
+</template>
+<script>
+  const sample = document.querySelector("template").content.firstElementChild;
+  for (const size of [72, 56, 40, 28]) {
+    for (const theme of ["light", "dark"]) {
+      const sheet = document.createElement("section");
+      sheet.id = theme + "-" + size;
+      sheet.className = theme;
+      sheet.style.setProperty("--size", size + "px");
+      sheet.setAttribute("aria-label", theme + ", " + size + " px");
+
+      const link = document.createElement("a");
+      link.href = "#" + sheet.id;
+      link.textContent = size;
+      link.setAttribute("aria-label", theme + ", " + size + " px");
+      document.getElementById(theme).append(link);
+
+      const pair = document.createElement("div");
+      pair.className = "pair";
+      for (const variant of ["Partial", "Complete"]) {
+        const column = sample.cloneNode(true);
+        column.className = variant.toLowerCase();
+        column.querySelector("h2 span").textContent = variant;
+        column.querySelector("small").textContent = size + " px";
+        pair.append(column);
+      }
+      const footer = document.createElement("footer");
+      footer.innerHTML = "<strong>Observed Regular &nbsp; 0.1.0</strong><span>Time-Series.AI</span>";
+      sheet.append(pair, footer);
+      document.querySelector("main").append(sheet);
+    }
+  }
+</script>
+</html>

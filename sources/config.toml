@@ -1,0 +1,22 @@
+[font]
+family = "Observed"
+style = "Regular"
+vendor = "Time-Series.AI"
+source = "SchibstedGrotesk[wght].ttf"
+weight = 760
+
+[grid]
+cap_rows = 15
+rows = 27
+baseline_row = 21  # Baseline is the bottom edge of this row, counting from 1 at the top.
+radius = 0.42       # Fraction of the pitch
+trailing_columns = 1
+space_columns = 3
+tittle_gap = 1
+
+[missing]
+ratio = 0.15
+cap = 14
+min_dots = 12
+min_neighbours = 3
+min_distance = 3    # Chebyshev distance, in cells

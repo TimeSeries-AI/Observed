@@ -1,0 +1,13 @@
+FONTLOG for Observed
+====================
+
+Observed is a dot typeface in which every glyph is sampled on a regular grid from Schibsted Grotesk, with some dots
+missing by design. See README.md for the idea and the build.
+
+Changelog
+---------
+2026-12-17 Project started. Prototype sampler (scripts/prototype_sample.py) and reference font added.
+
+Acknowledgements
+----------------
+Schibsted Grotesk, Copyright 2023 The Schibsted-Grotesk Project Authors, SIL Open Font License 1.1.

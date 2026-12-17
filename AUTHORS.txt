@@ -1,0 +1,5 @@
+# Authors of the Observed project, for copyright purposes.
+Time-Series.AI
+
+# Observed is derived from Schibsted Grotesk.
+The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)

@@ -82,3 +82,44 @@ def read_glyph(char):
 def read_grid(char):
     glyph = read_glyph(char)
     return glyph.status, glyph.rows
+
+
+MAX_KERN = 8  # Largest kerning value in cells, either way
+
+
+def read_kerning(path=SOURCES / "kerning.tsv"):
+    """Return ({class: characters}, [(left, right, cells)]) from the tab-separated kerning source."""
+    classes, pairs, sides = {}, [], {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        where = f"{path}:{number}"
+        if len(fields) == 2 and fields[0].startswith("@"):
+            name, members = fields
+            if name in classes or not name[1:].replace("_", "").isalnum():
+                raise ValueError(f"{where}: invalid or repeated class name {name!r}")
+            if not members or len(set(members)) != len(members) or set(members) - set(CHARS) or " " in members:
+                raise ValueError(f"{where}: class {name} needs distinct characters from the font")
+            classes[name] = members
+        elif len(fields) == 3:
+            left, right, value = fields
+            if left not in classes or right not in classes:
+                raise ValueError(f"{where}: pairs must name two defined classes")
+            try:
+                cells = int(value)
+            except ValueError:
+                cells = 0
+            if not cells or abs(cells) > MAX_KERN or value != str(cells):
+                raise ValueError(f"{where}: kerning is a nonzero whole number of cells up to {MAX_KERN}")
+            if any((l, r) == (left, right) for l, r, _ in pairs):
+                raise ValueError(f"{where}: repeated pair {left} {right}")
+            for side, name in (("left", left), ("right", right)):
+                for char in classes[name]:
+                    other = sides.setdefault((side, char), name)
+                    if other != name:
+                        raise ValueError(f"{where}: {char!r} is in two {side} classes, {other} and {name}")
+            pairs.append((left, right, cells))
+        else:
+            raise ValueError(f"{where}: expected a class or a pair line")
+    return classes, pairs

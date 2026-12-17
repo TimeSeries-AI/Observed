@@ -1,0 +1,67 @@
+# Observed kerning. Values are whole cells: one cell is one dot pitch (96 font units).
+# "@name<TAB>members" defines a class from literal characters. The build adds generated variants.
+# "@left<TAB>@right<TAB>cells" kerns every pair of the two classes. Negative values tighten.
+# A character may join at most one left class and one right class.
+
+# Left classes
+@T	T
+@V	V
+@W	W
+@Y	Y
+@L	L
+@A	A
+@P	P
+@F	F
+@r	r
+@vwy	vwy
+@quote_open_straight	'"
+@quote_open_curly	‘“
+
+# Right classes
+@round	acdegoq
+@stem	mnpru
+@diagonal	vwxyz
+@A_right	A
+@T_right	T
+@V_right	V
+@W_right	W
+@Y_right	Y
+@stop	.,…
+@quote_close	'"’”
+
+# Pairs
+@T	@round	-4
+@T	@stem	-5
+@T	@diagonal	-4
+@T	@A_right	-3
+@T	@stop	-3
+@V	@round	-2
+@V	@stem	-2
+@V	@A_right	-4
+@V	@stop	-4
+@W	@round	-1
+@W	@stem	-1
+@W	@A_right	-2
+@W	@stop	-2
+@Y	@round	-4
+@Y	@stem	-3
+@Y	@A_right	-3
+@Y	@stop	-3
+@L	@T_right	-3
+@L	@V_right	-4
+@L	@W_right	-2
+@L	@Y_right	-3
+@L	@quote_close	-5
+@A	@T_right	-3
+@A	@V_right	-4
+@A	@W_right	-2
+@A	@Y_right	-3
+@A	@quote_close	-1
+@P	@stop	-5
+@P	@A_right	-1
+@F	@stop	-5
+@F	@A_right	-1
+@r	@stop	-2
+@vwy	@stop	-2
+@quote_open_straight	@A_right	-1
+@quote_open_curly	@A_right	-2

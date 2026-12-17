@@ -4,10 +4,11 @@ import argparse
 import math
 import tomllib
 
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_glyph, reference
+from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_glyph, read_kerning, reference
 
 TIMESTAMP = 3880310400  # 2026-12-17 00:00 UTC in the OpenType epoch
 
@@ -36,6 +37,20 @@ def outline(rows, pitch, dot, complete, shift=0):
                 pen.qCurveTo(points[i], points[(i + 1) % len(points)])
             pen.closePath()
     return pen.glyph()
+
+
+def kerning(pitch, order):
+    """Feature code for the class kerning in sources/kerning.tsv, with each value in whole cells."""
+    classes, pairs = read_kerning()
+    # A class holds its base glyphs and any generated variants of them, such as uni0054.v1.
+    members = {name: [g for c in chars for g in order if g.split(".")[0] == glyph_name(c)]
+               for name, chars in classes.items()}
+    used = sorted({name for left, right, _ in pairs for name in (left, right)})
+    lines = [f"{name} = [{' '.join(members[name])}];" for name in used]
+    lines.append("feature kern {")
+    lines += [f"    pos {left} {right} {round(cells * pitch)};" for left, right, cells in pairs]
+    lines.append("} kern;")
+    return "\n".join(lines) + "\n"
 
 
 def build(complete):
@@ -67,6 +82,7 @@ def build(complete):
     )
     builder.setupPost(underlinePosition=source["post"].underlinePosition,
                       underlineThickness=source["post"].underlineThickness)
+    addOpenTypeFeaturesFromString(builder.font, kerning(pitch, list(glyphs)))
 
     family = FONT["family"] + (" Complete" if complete else "")
     style = FONT["style"]

@@ -197,3 +197,114 @@ def test_reproducible_font_and_cell_placement(project, complete):
                     assert (min(xs), max(xs), min(ys), max(ys)) == (cx - 40, cx + 40, cy - 40, cy + 40)
                     assert any(not flag & 1 for flag in glyph.flags[start:end + 1])
                     start = end + 1
+
+
+@pytest.fixture(scope="module")
+def builds(tmp_path_factory):
+    """Regular built with and without variants, each twice, from one copy of the project."""
+    project = tmp_path_factory.mktemp("builds")
+    shutil.copytree(ROOT / "scripts", project / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(SOURCES, project / "sources")
+    for name in ("OFL.txt", "pyproject.toml"):
+        shutil.copy(ROOT / name, project)
+    out = {}
+    for label, args in (("variants", []), ("plain", ["--no-variants"])):
+        first = None
+        for _ in range(2):
+            run(project, "build", *args)
+            data = [(project / f"build/Observed-Regular.{ext}").read_bytes() for ext in ("ttf", "woff2")]
+            assert first is None or data == first, f"{label} build is not reproducible"
+            first = data
+        path = project / f"build/{label}.ttf"
+        path.write_bytes(first[0])
+        out[label] = path
+    return out
+
+
+def pitch_of(font):
+    return font["OS/2"].sCapHeight / GRID["cap_rows"]
+
+
+def test_side_bearings_and_kerning_are_whole_cells(builds):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from observed import glyph_name, read_glyph
+
+    with TTFont(builds["variants"]) as font:
+        pitch = pitch_of(font)
+        for char in CHARS:
+            glyph = read_glyph(char)
+            assert glyph.lsb in (0, 1, 2) and glyph.rsb in (0, 1, 2)
+            assert font["hmtx"][glyph_name(char)][0] % pitch == 0
+        values = []
+        for lookup in font["GPOS"].table.LookupList.Lookup:
+            for table in lookup.SubTable:
+                for record in table.Class1Record:
+                    values += [r.Value1.XAdvance for r in record.Class2Record if r.Value1]
+        assert values and all(v % pitch == 0 for v in values)
+        assert set(v for v in values if v) >= {-pitch, -2 * pitch, -3 * pitch, -4 * pitch, -5 * pitch}
+
+
+@pytest.mark.parametrize("line", [
+    "@T\tT\n@o\to\n@T\t@o\t-1.5\n", "@T\tT\n@o\to\n@T\t@o\t0\n",
+    "@T\tT\n@U\tTU\n@o\to\n@T\t@o\t-1\n@U\t@o\t-1\n", "@T\tT\n@T\t@missing\t-1\n",
+])
+def test_kerning_source_rejects_bad_lines(tmp_path, line):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from observed import read_kerning
+
+    path = tmp_path / "kerning.tsv"
+    path.write_text(line, encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_kerning(path)
+
+
+def test_variants_obey_rules_and_differ(builds):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from holes import Shape, holes_of, variants
+    from observed import glyph_name, read_glyph
+
+    with TTFont(builds["variants"]) as font:
+        order = set(font.getGlyphOrder())
+        widths = font["hmtx"]
+        counted = 0
+        for char in CHARS:
+            base = read_glyph(char).rows
+            shape, holes = Shape(base), holes_of(base)
+            assert not shape.violations(holes), char
+            forms = variants(char, base)
+            name = glyph_name(char)
+            assert (f"{name}.v1" in order) == bool(forms)
+            sets = [holes] + [holes_of(rows) for rows in forms]
+            for n, rows in enumerate(forms, 1):
+                counted += 1
+                assert Shape(rows).cells == shape.cells
+                assert not Shape(rows).violations(sets[n]), (char, n)
+                assert len(sets[n]) == len(holes)
+                assert widths[f"{name}.v{n}"][0] == widths[name][0]
+                contours = font["glyf"][f"{name}.v{n}"].numberOfContours
+                assert contours == font["glyf"][name].numberOfContours
+            assert len({frozenset(s) for s in sets}) == len(sets), char
+        assert counted >= 2 * 60
+
+
+def test_calt_cycles_variants_unless_disabled(builds):
+    with TTFont(builds["variants"]) as font:
+        features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
+        assert features == ["calt"]
+        order = font.getGlyphOrder()
+        assert any(name.endswith(".v2") for name in order)
+    with TTFont(builds["plain"]) as font:
+        assert "GSUB" not in font
+        assert not any(".v" in name for name in font.getGlyphOrder())
+        assert "GPOS" in font
+
+
+def test_build_rejects_holes_that_break_the_rules(project):
+    path = project / "sources/glyphs/uni0048.txt"
+    head, _, body = path.read_text(encoding="utf-8").partition("\n\n")
+    rows = body.splitlines()
+    # Put two holes side by side in the middle of the left stem of H.
+    rows[15] = "x" + "x" + rows[15][2:]
+    path.write_text(head + "\n\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    result = run(project, "build", check=False)
+    assert result.returncode and "uni0048" in result.stderr

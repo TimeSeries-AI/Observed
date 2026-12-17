@@ -1,6 +1,8 @@
 char: D
 unicode: U+0044
 status: reviewed
+lsb: 1
+rsb: 1
 
 ...............
 ...............

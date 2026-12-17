@@ -15,6 +15,28 @@ Use the literal character after `char: `, including for quotes or a backslash. U
 The two statuses are `draft` and `reviewed`. To keep an edit, set `status: reviewed` before regenerating drafts.
 The draft command creates missing files. With `--force` it also replaces drafts. It always preserves reviewed files.
 
+## Side bearings
+
+Two optional header lines add empty cells beside the glyph, after `status`:
+
+```text
+char: H
+unicode: U+0048
+status: reviewed
+lsb: 1
+rsb: 1
+```
+
+`lsb` adds whole empty columns before column 0 and `rsb` adds them after the trailing empty column. Each takes
+0, 1 or 2 and defaults to 0, so omit a side that adds nothing. The grid itself does not change: column 0 is
+still the first occupied column. The gap between two glyphs is therefore `rsb` of the left glyph, plus its one
+trailing column, plus `lsb` of the right glyph.
+
+Spacing follows the side's shape, not the letter. A straight vertical side, such as the stems of H, n or l,
+takes 1. A capital bowl whose side runs flat for most of the cap height, as in O, D and Q, takes 1 as well.
+Round lowercase sides, diagonals and open sides, as in o, c, v, A and the right of E, take 0. Tune the values
+with HHOHH, HnHoH, nnonn, OOHOO, nonon and minimum; pairs that still collide go in the kerning table.
+
 ## Coordinates
 
 The grid has 27 equal-width rows, counted from 1 at the top. The baseline is the **bottom edge of row 21**.
@@ -29,7 +51,7 @@ The dimensions come from [config.toml](../config.toml) and the reference cap hei
 | `x` | Withheld dot | Dot |
 
 Column 0 is the first occupied column. Leave exactly one empty column after the last occupied column.
-Count both `#` and `x` when measuring the shape. The advance includes that final column. The space is three
+Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is three
 empty columns across all rows. Use periods for all padding and keep the row count fixed.
 
 ## How the draft is sampled

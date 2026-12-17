@@ -1,6 +1,7 @@
 char: u
 unicode: U+0075
 status: reviewed
+lsb: 1
 
 .............
 .............

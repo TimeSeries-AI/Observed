@@ -7,7 +7,7 @@ import tomllib
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_grid, reference
+from observed import CHARS, FONT, GRID, ROOT, glyph_name, read_glyph, reference
 
 TIMESTAMP = 3880310400  # 2026-12-17 00:00 UTC in the OpenType epoch
 
@@ -22,14 +22,14 @@ def circle(radius):
     return offsets
 
 
-def outline(rows, pitch, dot, complete):
+def outline(rows, pitch, dot, complete, shift=0):
     pen = TTGlyphPen(None)
     for y, row in enumerate(rows):
         cy = (GRID["baseline_row"] - y - 0.5) * pitch
         for x, cell in enumerate(row):
             if cell == "." or (cell == "x" and not complete):
                 continue
-            cx = (x + 0.5) * pitch
+            cx = (shift + x + 0.5) * pitch
             points = [(cx + dx, cy + dy) for dx, dy in dot]
             pen.moveTo(points[0])
             for i in range(1, len(points), 2):
@@ -48,9 +48,9 @@ def build(complete):
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     advances = {".notdef": round(GRID["space_columns"] * pitch)}
     for code, name in cmap.items():
-        _, rows = read_grid(chr(code))
-        glyphs[name] = outline(rows, pitch, dot, complete)
-        advances[name] = round(len(rows[0]) * pitch)
+        glyph = read_glyph(chr(code))
+        glyphs[name] = outline(glyph.rows, pitch, dot, complete, glyph.lsb)
+        advances[name] = round((glyph.lsb + len(glyph.rows[0]) + glyph.rsb) * pitch)
 
     builder = FontBuilder(source["head"].unitsPerEm)
     builder.updateHead(created=TIMESTAMP, modified=TIMESTAMP, fontRevision=0.1)

@@ -1,6 +1,7 @@
 char: k
 unicode: U+006B
 status: reviewed
+lsb: 1
 
 .............
 .............

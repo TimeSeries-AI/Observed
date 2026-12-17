@@ -1,6 +1,8 @@
 char: H
 unicode: U+0048
 status: reviewed
+lsb: 1
+rsb: 1
 
 ...............
 ...............

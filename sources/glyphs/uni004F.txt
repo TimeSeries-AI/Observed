@@ -1,6 +1,8 @@
 char: O
 unicode: U+004F
 status: reviewed
+lsb: 1
+rsb: 1
 
 ................
 ................

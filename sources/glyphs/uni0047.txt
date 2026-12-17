@@ -1,6 +1,7 @@
 char: G
 unicode: U+0047
 status: reviewed
+lsb: 1
 
 ...............
 ...............

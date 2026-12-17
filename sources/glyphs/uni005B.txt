@@ -1,6 +1,7 @@
 char: [
 unicode: U+005B
 status: reviewed
+lsb: 1
 
 .......
 .......

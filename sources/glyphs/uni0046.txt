@@ -1,6 +1,7 @@
 char: F
 unicode: U+0046
 status: reviewed
+lsb: 1
 
 ............
 ............

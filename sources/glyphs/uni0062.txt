@@ -1,6 +1,7 @@
 char: b
 unicode: U+0062
 status: reviewed
+lsb: 1
 
 .............
 .............

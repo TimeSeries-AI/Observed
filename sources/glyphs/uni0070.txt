@@ -1,6 +1,7 @@
 char: p
 unicode: U+0070
 status: reviewed
+lsb: 1
 
 .............
 .............

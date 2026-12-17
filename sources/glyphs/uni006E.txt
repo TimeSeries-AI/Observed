@@ -1,6 +1,7 @@
 char: n
 unicode: U+006E
 status: reviewed
+lsb: 1
 
 .............
 .............

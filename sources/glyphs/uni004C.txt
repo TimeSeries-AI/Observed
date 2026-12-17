@@ -1,6 +1,7 @@
 char: L
 unicode: U+004C
 status: reviewed
+lsb: 1
 
 ............
 ............

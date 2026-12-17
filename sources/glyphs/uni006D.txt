@@ -1,6 +1,7 @@
 char: m
 unicode: U+006D
 status: reviewed
+lsb: 1
 
 ...................
 ...................

@@ -1,6 +1,7 @@
 char: r
 unicode: U+0072
 status: reviewed
+lsb: 1
 
 .........
 .........

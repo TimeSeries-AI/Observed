@@ -46,10 +46,12 @@ def test_grid_coverage_and_spacing():
     for path in files:
         char = chr(int(path.stem[3:], 16))
         header, grid = path.read_text(encoding="utf-8").split("\n\n")
-        label, code, status = header.splitlines()
+        label, code, status, *sides = header.splitlines()
         assert label == f"char: {'space' if char == ' ' else char}"
         assert code == f"unicode: U+{ord(char):04X}"
         assert status in ("status: reviewed", "status: draft")
+        assert sides in ([], ["lsb: 1"], ["lsb: 2"], ["rsb: 1"], ["rsb: 2"]) or (
+            len(sides) == 2 and sides[0] in ("lsb: 1", "lsb: 2") and sides[1] in ("rsb: 1", "rsb: 2"))
         rows = grid.splitlines()
         assert len(rows) == GRID["rows"]
         assert len(set(map(len, rows))) == 1
@@ -150,6 +152,7 @@ def test_dash_advances_and_dotted_zero(project):
 
 @pytest.mark.parametrize("complete", [False, True])
 def test_reproducible_font_and_cell_placement(project, complete):
+    from observed import read_glyph
     source = instantiateVariableFont(TTFont(next((SOURCES / "reference").glob("*.ttf"))), {"wght": 760})
     pitch = source["OS/2"].sCapHeight / 15
     args = ["--complete"] if complete else []
@@ -178,11 +181,13 @@ def test_reproducible_font_and_cell_placement(project, complete):
             assert "SIL Open Font License, Version 1.1" in get_name(13)
             assert get_name(14) == "https://scripts.sil.org/OFL"
             for code, glyph_name in cmap.items():
-                rows = (SOURCES / f"glyphs/uni{code:04X}.txt").read_text(encoding="utf-8").splitlines()[4:]
-                assert font["hmtx"][glyph_name][0] == len(rows[0]) * pitch
+                source_glyph = read_glyph(chr(code))
+                rows, shift = source_glyph.rows, source_glyph.lsb
+                width = shift + len(rows[0]) + source_glyph.rsb
+                assert font["hmtx"][glyph_name][0] == width * pitch
                 glyph = font["glyf"][glyph_name]
                 assert font["hmtx"][glyph_name][1] == getattr(glyph, "xMin", 0)
-                centers = [((x + 0.5) * pitch, (GRID["baseline_row"] - y - 0.5) * pitch)
+                centers = [((shift + x + 0.5) * pitch, (GRID["baseline_row"] - y - 0.5) * pitch)
                            for y, row in enumerate(rows) for x, cell in enumerate(row)
                            if cell == "#" or (complete and cell == "x")]
                 assert glyph.numberOfContours == len(centers)

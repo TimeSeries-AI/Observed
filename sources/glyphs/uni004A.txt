@@ -1,6 +1,7 @@
 char: J
 unicode: U+004A
 status: reviewed
+rsb: 1
 
 ............
 ............

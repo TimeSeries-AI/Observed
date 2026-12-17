@@ -1,6 +1,7 @@
 char: }
 unicode: U+007D
 status: reviewed
+rsb: 1
 
 ........
 ........

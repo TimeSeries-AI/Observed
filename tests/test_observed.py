@@ -131,6 +131,23 @@ def test_build_rejects_bad_grid(project, problem):
     assert result.returncode and path.name in result.stderr
 
 
+def test_dash_advances_and_dotted_zero(project):
+    from fontTools.pens.pointInsidePen import PointInsidePen
+
+    run(project, "build")
+    with TTFont(project / "build/Observed-Regular.ttf") as font:
+        cmap = font.getBestCmap()
+        hyphen, en, em = [font["hmtx"][cmap[ord(c)]][0] for c in "-–—"]
+        assert hyphen < en < em
+        zero = cmap[ord("0")]
+        glyph = font["glyf"][zero]
+        center = ((glyph.xMin + glyph.xMax) / 2, (glyph.yMin + glyph.yMax) / 2)
+        glyphs = font.getGlyphSet()
+        pen = PointInsidePen(glyphs, center)
+        glyphs[zero].draw(pen)
+        assert pen.getResult()
+
+
 @pytest.mark.parametrize("complete", [False, True])
 def test_reproducible_font_and_cell_placement(project, complete):
     source = instantiateVariableFont(TTFont(next((SOURCES / "reference").glob("*.ttf"))), {"wght": 760})

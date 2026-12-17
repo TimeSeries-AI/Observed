@@ -2,6 +2,7 @@
 family = "Observed"
 style = "Regular"
 vendor = "Time-Series.AI"
+designer = "Time-Series.AI"
 source = "SchibstedGrotesk[wght].ttf"
 weight = 760
 

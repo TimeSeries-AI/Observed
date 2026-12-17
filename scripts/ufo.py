@@ -21,6 +21,11 @@ GRID_VARIANTS = CONFIG["holes"]["variants"]
 
 EPOCH = 1797465600  # 2026-12-17 00:00 UTC, used when SOURCE_DATE_EPOCH is not set
 
+# The licence string and URL that Google Fonts requires in name IDs 13 and 14.
+LICENSE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
+           "This license is available with a FAQ at: https://openfontlicense.org")
+LICENSE_URL = "https://openfontlicense.org"
+
 
 def epoch():
     return int(os.environ.get("SOURCE_DATE_EPOCH") or EPOCH)
@@ -92,7 +97,7 @@ def alternates(order):
 def write_ufo(path, complete=False, with_variants=True):
     """Write the UFO for Regular, or for Complete, and return its path."""
     source = reference()
-    os2, hhea, post = source["OS/2"], source["hhea"], source["post"]
+    os2, post = source["OS/2"], source["post"]
     pitch = os2.sCapHeight / GRID["cap_rows"]
     if pitch != int(pitch):
         raise ValueError(f"the dot pitch must be a whole number of units, not {pitch}")
@@ -132,6 +137,12 @@ def write_ufo(path, complete=False, with_variants=True):
     # MAJOR.MINOR, with the minor part read as three digits: 0.1 is 0.100 and 0.300 is 0.300.
     major, minor = version.split(".")[:2]
     minor = minor.ljust(3, "0")
+    version = f"{major}.{minor}"
+    # The font's vertical extent is the grid's: the top of row 1 and the bottom of the last row. Accents sit in
+    # rows 1-6 and descenders reach the last row, so both are covered. Caps sit centred in the line: the space
+    # above the cap height equals the space below the baseline.
+    ascender = GRID["baseline_row"] * pitch
+    descender = -(GRID["rows"] - GRID["baseline_row"]) * pitch
     license_text = (ROOT / "OFL.txt").read_text(encoding="utf-8").splitlines()
     info = ufo.info
     info.familyName = family
@@ -140,30 +151,32 @@ def write_ufo(path, complete=False, with_variants=True):
     info.styleMapStyleName = style.lower()
     info.versionMajor = int(major)
     info.versionMinor = int(minor)
-    info.copyright = "\n".join(license_text[:2])
+    # Name ID 0 is one line, so the two copyright lines of OFL.txt are joined.
+    info.copyright = ". ".join(license_text[:2])
     info.unitsPerEm = source["head"].unitsPerEm
     info.capHeight = os2.sCapHeight
     info.xHeight = os2.sxHeight
-    info.ascender = os2.sTypoAscender
-    info.descender = os2.sTypoDescender
+    info.ascender = ascender
+    info.descender = descender
     info.openTypeHeadCreated = time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime(epoch()))
-    info.openTypeHheaAscender = hhea.ascent
-    info.openTypeHheaDescender = hhea.descent
-    info.openTypeHheaLineGap = hhea.lineGap
+    info.openTypeHheaAscender = ascender
+    info.openTypeHheaDescender = descender
+    info.openTypeHheaLineGap = 0
     info.openTypeNameManufacturer = FONT["vendor"]
-    info.openTypeNameLicense = license_text[3]
-    info.openTypeNameLicenseURL = license_text[5]
+    info.openTypeNameDesigner = FONT["designer"]
+    info.openTypeNameLicense = LICENSE
+    info.openTypeNameLicenseURL = LICENSE_URL
     info.openTypeNameUniqueID = f"{version};TSAI;{ps_name}"
     info.openTypeNameVersion = f"Version {version}"
     info.openTypeOS2VendorID = "TSAI"
     info.openTypeOS2Type = []
     info.openTypeOS2WeightClass = 400
-    info.openTypeOS2TypoAscender = os2.sTypoAscender
-    info.openTypeOS2TypoDescender = os2.sTypoDescender
-    info.openTypeOS2TypoLineGap = os2.sTypoLineGap
-    info.openTypeOS2WinAscent = os2.usWinAscent
-    info.openTypeOS2WinDescent = os2.usWinDescent
-    info.openTypeOS2Selection = [7] if os2.fsSelection & (1 << 7) else []
+    info.openTypeOS2TypoAscender = ascender
+    info.openTypeOS2TypoDescender = descender
+    info.openTypeOS2TypoLineGap = 0
+    info.openTypeOS2WinAscent = ascender
+    info.openTypeOS2WinDescent = -descender
+    info.openTypeOS2Selection = [7]  # USE_TYPO_METRICS
     info.postscriptFontName = ps_name
     info.postscriptUnderlinePosition = post.underlinePosition
     info.postscriptUnderlineThickness = post.underlineThickness

@@ -169,19 +169,25 @@ def test_reproducible_font_and_cell_placement(project, complete):
             cmap = font.getBestCmap()
             assert set(cmap) == set(map(ord, CHARS))
             assert font["head"].unitsPerEm == source["head"].unitsPerEm
-            for table, fields in [
-                ("hhea", ["ascent", "descent", "lineGap"]),
-                ("OS/2", ["sTypoAscender", "sTypoDescender", "sTypoLineGap", "usWinAscent",
-                          "usWinDescent", "sCapHeight", "sxHeight"]),
-            ]:
-                for field in fields:
-                    assert getattr(font[table], field) == getattr(source[table], field)
+            os2, hhea = font["OS/2"], font["hhea"]
+            assert (os2.sCapHeight, os2.sxHeight) == (source["OS/2"].sCapHeight, source["OS/2"].sxHeight)
+            # The line spans the grid, from the top of row 1 to the bottom of the last row, with no gap, and
+            # the caps sit centred in it.
+            top, bottom = GRID["baseline_row"] * pitch, (GRID["rows"] - GRID["baseline_row"]) * pitch
+            assert (os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap) == (top, -bottom, 0)
+            assert (hhea.ascent, hhea.descent, hhea.lineGap) == (top, -bottom, 0)
+            assert (os2.usWinAscent, os2.usWinDescent) == (top, bottom)
+            assert top - os2.sCapHeight == bottom and os2.fsSelection & (1 << 7) and os2.fsType == 0
+            assert font["head"].yMax <= top and -font["head"].yMin <= bottom
+            assert round(font["head"].fontRevision, 3) == 0.3
             get_name = font["name"].getDebugName
+            assert get_name(0) == ". ".join((ROOT / "OFL.txt").read_text(encoding="utf-8").splitlines()[:2])
             assert get_name(1) == ("Observed Complete" if complete else "Observed")
             assert get_name(2) == "Regular" and get_name(6) == name
-            assert get_name(5) == "Version 0.1.0" and get_name(8) == "Time-Series.AI"
-            assert "SIL Open Font License, Version 1.1" in get_name(13)
-            assert get_name(14) == "https://scripts.sil.org/OFL"
+            assert get_name(5) == "Version 0.300" and get_name(8) == get_name(9) == "Time-Series.AI"
+            assert get_name(13) == ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
+                                    "This license is available with a FAQ at: https://openfontlicense.org")
+            assert get_name(14) == "https://openfontlicense.org"
             for code, glyph_name in cmap.items():
                 source_glyph = read_glyph(chr(code))
                 rows, shift = source_glyph.rows, source_glyph.lsb

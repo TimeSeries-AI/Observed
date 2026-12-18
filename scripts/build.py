@@ -25,21 +25,16 @@ from ufo import EPOCH, write_ufo
 def stat_values(style, weight_class, family_font):
     """The wght axis values of a font's STAT table.
 
-    A font of the family lists every style of the family, so each font describes the whole family; Regular is
-    elidable and linked to Bold. A study font lists only its own style.
+    A static font lists only its own style, as Google Fonts asks, since more than one value per axis confuses
+    Windows. Regular is elidable, and in the family it is linked to Bold.
     """
-    if not family_font:
-        return [{"value": weight_class, "name": style, "flags": 0x2 if style == "Regular" else 0}]
-    classes = {s["name"]: s["weight_class"] for s in STYLES.values()}
-    values = []
-    for name, value in classes.items():
-        entry = {"value": value, "name": name}
-        if name == "Regular":
-            entry["flags"] = 0x2
-            if "Bold" in classes:
-                entry["linkedValue"] = classes["Bold"]
-        values.append(entry)
-    return values
+    entry = {"value": weight_class, "name": style}
+    if style == "Regular":
+        entry["flags"] = 0x2
+        bold = [s["weight_class"] for s in STYLES.values() if s["name"] == "Bold"]
+        if family_font and bold:
+            entry["linkedValue"] = bold[0]
+    return [entry]
 
 
 def build(complete=False, with_variants=True, family=None, style=None, weight_class=None, output=None):

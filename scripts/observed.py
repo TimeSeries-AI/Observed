@@ -73,6 +73,22 @@ def use_glyphs(path):
     return GLYPHS
 
 
+def tabular_cells():
+    """The advance of the tabular figures in cells: the widest figure of the family, so that a table keeps its columns
+    in every style. A study folder outside the family uses its own figures."""
+    global GLYPHS
+    current = GLYPHS
+    folders = [SOURCES / "glyphs" / key for key in STYLES]
+    widths = []
+    try:
+        for folder in folders if current in folders else [current]:
+            GLYPHS = folder
+            widths += [g.lsb + len(g.rows[0]) + g.rsb for g in map(read_glyph, filter(available, FIGURES))]
+    finally:
+        GLYPHS = current
+    return max(widths, default=0)
+
+
 def glyph_name(char):
     return f"uni{ord(char):04X}"
 

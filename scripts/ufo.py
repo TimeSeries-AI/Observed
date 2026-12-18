@@ -26,7 +26,7 @@ import observed
 from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
 from observed import (CARRIERS, CHARS, CONFIG, COPIES, DOTLESS, FIGURES, FONT, GRID, MARKS_ABOVE, ROOT, SOFT_DOTTED,
-                      SPACING, available, composition, glyph_name, read_glyph, read_kerning, reference)
+                      SPACING, available, composition, glyph_name, read_glyph, read_kerning, reference, tabular_cells)
 
 GRID_VARIANTS = CONFIG["holes"]["variants"]
 
@@ -258,10 +258,10 @@ def write_ufo(path, complete=False, with_variants=True, family=None, style=None,
                 bases.append(alternate.name)
                 extra.append(alternate.name)
     # The default figures are proportional, each with its own advance. The tabular figures (tnum) share the advance
-    # of the widest figure, in whole cells, with each figure's dots centred in it (rounded to the left), so that a
-    # variant keeps its tabular width too.
+    # of the widest figure in the family, in whole cells, with each figure's dots centred in it (rounded to the left),
+    # so that a variant, and every style, keeps the tabular width too.
     digits = {char: read_glyph(char) for char in FIGURES if available(char)}
-    columns = max((g.lsb + len(g.rows[0]) + g.rsb for g in digits.values()), default=0)
+    columns = tabular_cells()
     pairs = []
     for char, glyph in digits.items():
         name = glyph_name(char)

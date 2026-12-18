@@ -488,7 +488,12 @@ def test_figures_are_proportional_with_tabular_forms(builds, style):
         pitch, order, hmtx = pitch_of(tt), tt.getGlyphOrder(), tt["hmtx"]
         assert len({hmtx[glyph_name(c)][0] for c in FIGURES}) > 1
         widths = {hmtx[name][0] for name in order if name.endswith(".tnum")}
-        assert len(widths) == 1 and widths.pop() == max(hmtx[glyph_name(c)][0] for c in FIGURES)
+        # The tabular width is the widest figure of the whole family, so tables line up in every style.
+        widest = 0
+        for key in STYLES:
+            with TTFont(builds[key]["variants"]) as other:
+                widest = max(widest, *(other["hmtx"][glyph_name(c)][0] for c in FIGURES))
+        assert len(widths) == 1 and widths.pop() == widest
         for char in FIGURES:
             glyph = tt["glyf"][f"{glyph_name(char)}.tnum"]
             left, right = glyph.xMin, hmtx[f"{glyph_name(char)}.tnum"][0] - glyph.xMax

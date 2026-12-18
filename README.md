@@ -5,6 +5,9 @@
 Observed is a dot typeface in which every letter is partially observed. Each glyph is sampled on a regular grid, and
 some of its dots are missing on purpose, yet you read it without effort.
 
+The family has two styles, a style-linked pair: **Regular** (weight 400), with strokes two dots wide, and **Bold**
+(weight 700), with strokes four dots wide.
+
 ## Why
 
 A time series is a sampling of an observable system, and observation is always partial:
@@ -23,17 +26,21 @@ and the reader recovers the letter anyway.
 
 - **The skeleton** is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), sampled on a grid of 15
   dot rows per cap height.
-- **The sources** are plain-text grids, one per glyph, in `sources/glyphs/`:
+- **The sources** are plain-text grids, one per glyph and style, in `sources/glyphs/regular/` and
+  `sources/glyphs/bold/`:
   - `#` marks a dot;
   - `.` marks an empty cell;
   - `x` marks a dot that is missing by design.
 
-  The grids are drafted automatically from the skeleton, then corrected by hand.
+  The grids are drafted automatically from the skeleton, then corrected by hand. Regular is drafted from the
+  skeleton at weight 520 with one-dot bars grown to two dots (`--widen`), Bold at weight 760. The grid geometry,
+  the missing-dot rules, the vertical metrics, the composition rules and the kerning are shared by both styles.
 - **The build** writes the grids, side bearings, kerning and variants into a UFO (`scripts/ufo.py`) and compiles
   it with fontmake into TTF and WOFF2 (`scripts/build.py`). It is byte-reproducible from the sources;
-  `SOURCE_DATE_EPOCH` sets the timestamps. The Regular UFO is committed as `sources/Observed.ufo`, as Google Fonts
-  asks, and a test checks that it equals a fresh conversion of the grids. It draws every dot as a component of
-  one `_dot` glyph, which keeps it at about 6 MB; `_dot` is not exported, so the fonts contain plain outlines.
+  `SOURCE_DATE_EPOCH` sets the timestamps. Each style's UFO is committed, as `sources/Observed-Regular.ufo` and
+  `sources/Observed-Bold.ufo`, as Google Fonts asks, and a test checks that each equals a fresh conversion of the
+  grids. A UFO draws every dot as a component of one `_dot` glyph; `_dot` is not exported, so the fonts contain
+  plain outlines.
   Edit the grids, not the UFO: the build rewrites it.
 
 ## Build
@@ -47,17 +54,19 @@ sources/build.sh
 uv run --locked pytest -q
 ```
 
-`sources/build.sh` copies the shipped font into `fonts/ttf/Observed-Regular.ttf` and
-`fonts/webfonts/Observed-Regular.woff2`. Both are committed, and a test checks that they equal a fresh build. Without
+`sources/build.sh` is the one command: it writes both UFOs, compiles both styles and copies the shipped fonts
+into `fonts/ttf/Observed-Regular.ttf`, `fonts/ttf/Observed-Bold.ttf`, `fonts/webfonts/Observed-Regular.woff2` and
+`fonts/webfonts/Observed-Bold.woff2`. All four are committed, and a test checks that they equal a fresh build. Without
 `uv`, install the pinned tools with `pip install -r requirements.txt`; the file is exported from `uv.lock` with
 `uv export --locked --no-hashes --no-emit-project --all-groups --format requirements-txt -o requirements.txt`, and a
 test checks that the two agree.
 
-`sources/build.sh` builds everything: `build/Observed-Regular.ttf` and `.woff2`, and `Observed-Complete` in both
-formats, which restores the missing dots for legibility checks only and is not shipped. To build one of them,
-run `uv run --locked python scripts/build.py` with or without `--complete`. Open
-[`documentation/specimen/index.html`](documentation/specimen/index.html) locally after both builds to compare them at four sizes in
-light and dark: the character set, every accented letter, pangrams in nine European languages, punctuation and
+`sources/build.sh` builds everything into `build/`: `Observed-Regular` and `Observed-Bold`, and
+`ObservedComplete-Regular` and `ObservedComplete-Bold`, which restore the missing dots for legibility checks only
+and are not shipped. To build one style, run `uv run --locked python scripts/build.py --style regular` (or `bold`),
+with or without `--complete`. Open [`documentation/specimen/index.html`](documentation/specimen/index.html) locally
+after a build to see Regular over Bold, each beside its Complete, at four sizes in light and dark: a line that mixes
+the two styles, the character set, every accented letter, pangrams in nine European languages, punctuation and
 symbols, proportional and tabular figures, the spacing strings, the kerning pairs and the variants with `calt` on
 and off.
 
@@ -67,7 +76,7 @@ grid's missing dots against the rules in `scripts/holes.py` and stops if one bre
 
 ### Missing-dot variants
 
-The Regular build adds two variants of most glyphs, `.v1` and `.v2`. A variant has the same dots, advance and
+Every build adds two variants of most glyphs, `.v1` and `.v2`. A variant has the same dots, advance and
 side bearings as its base glyph and the same number of missing dots, placed elsewhere by the same rules. A glyph
 gets variants only when both differ from the base and from each other, so the small marks, the space and a few
 narrow glyphs have none. The `calt` feature cycles them (base, v1, v2, base, …), after the pattern of
@@ -91,8 +100,9 @@ The Complete build never has variants, because it has no missing dots.
 ### Figures
 
 The default figures are proportional: each keeps the width of its grid. The `tnum` feature swaps them for tabular
-figures, which share the advance of the widest figure (14 cells) with their dots centred, so columns of numbers
-line up. Their missing-dot variants keep the tabular width.
+figures, which share the advance of the widest figure in the family (14 cells, in both styles) with their dots
+centred, so columns of numbers line up, also when a table mixes Regular and Bold. Their missing-dot variants keep the
+tabular width.
 
 ```css
 font-variant-numeric: tabular-nums;
@@ -100,13 +110,15 @@ font-variant-numeric: tabular-nums;
 
 ### Draft and review
 
-`uv run --locked python scripts/draft.py` samples the weight-760 reference for any missing grid files. Add
+`uv run --locked python scripts/draft.py --style regular` (or `bold`) samples the reference at the style's weight
+from `sources/config.toml` for any missing grid files. Add
 `--force` to regenerate existing drafts. Both commands preserve every grid marked `reviewed`. Building reads the
 grids directly, so editing a letter only requires rebuilding. See the [grid format](sources/glyphs/README.md)
 and [sampling settings](sources/config.toml).
 
-`uv run --locked python scripts/holes.py` adds missing dots to the grids up to the `[holes]` level within the rules,
-keeping every existing one that obeys them. `--check` only reports grids that break the rules.
+`uv run --locked python scripts/holes.py --style regular` (or `bold`) adds missing dots to the grids up to the
+`[holes]` level within the rules, keeping every existing one that obeys them, and repeats until nothing changes.
+`--check` only reports grids that break the rules.
 
 ## Google Fonts readiness
 
@@ -119,18 +131,25 @@ The fonts carry what the Google Fonts profile checks:
 - **Coverage:** Google Fonts Latin Core (319 characters), plus the dotted circle U+25CC that shows a combining
   mark on its own. Combining marks attach through the GPOS `mark` feature, and `ccmp` swaps i and j for their
   dotless forms before a mark above.
-- **Metadata:** the licence string and URL of the SIL Open Font License 1.1, `fsType` 0, a STAT table on the
-  weight and italic axes, the WWS bit, and a `meta` table for Latin.
+- **Naming:** family `Observed`, styles `Regular` and `Bold`, linked through the RIBBI bits (`fsSelection` and
+  `macStyle`), with `usWeightClass` 400 and 700. Both fonts share the cmap, the vertical metrics and the default
+  glyphs; the `.v1` and `.v2` alternates exist only where a style's glyph has missing dots.
+- **Metadata:** the licence string and URL of the SIL Open Font License 1.1, `fsType` 0, the WWS bit, a `meta`
+  table for Latin, and a STAT table on the weight and italic axes. Each font lists only its own weight, as Google
+  Fonts asks of static fonts: Regular at 400, elidable and linked to 700, and Bold at 700.
 - **Vertical metrics:** typo, hhea and win metrics agree: ascender 2016, descender −576, line gap 0, so a line
   is 2592 units (126.6% of the em) on every platform, and every glyph, accents included, fits inside them.
 - **Hinting:** none. Autohinting moved dots off their even grid under FreeType and changed nothing under Core Text
   or HarfBuzz, so the fonts ship unhinted. A `gasp` table asks for smoothing at every size, and a `prep` program
   turns on dropout control, as `gftools fix-nonhinting` does.
 
-Fontspector's `googlefonts` profile reports one failure, which is expected until release: Google Fonts wants a
-version of at least 1.000, and the font stays at 0.300 until it is released. The warnings it still gives are
-expected for this design or wait on onboarding: a dot font has many more
-contours than the reference fonts, which also makes the TTF large (about 3.3 MB; the WOFF2 is about 33 KB); the
+Fontspector's `googlefonts` profile, run on both fonts as a family, reports one failure per font, which is
+expected until release: Google Fonts wants a version of at least 1.000, and the fonts stay at 0.400 until they are
+released. Run from `fonts/ttf/`, it also fails the directory-name check, which expects the `ofl/observed/` folder
+of the google/fonts repository; on copies in a folder named `observed/` that check passes. The warnings it still
+gives are expected for this design or wait on onboarding: a dot font has many more contours than the reference
+fonts, which also makes the TTFs large (Regular about 2.3 MB and Bold about 3.3 MB; the WOFF2 files are about 30
+and 34 KB); the
 accents U+02D8 to U+030C sit outside the `latin` subset until a `METADATA.pb` declares `latin-ext`; the vendor ID
 `TSAI` is not registered; the carons of ď ľ Ľ ť are drawn by hand, which the caron check cannot read; and the
 separators U+2028 and U+2029, the rupee sign and some auxiliary letters of Catalan, Czech and other languages are
@@ -138,7 +157,7 @@ outside Latin Core.
 
 ## Status
 
-Version 0.300. Not released.
+Version 0.400. Not released.
 
 ## License
 

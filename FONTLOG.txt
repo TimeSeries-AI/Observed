@@ -6,6 +6,14 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
+2026-12-18 Observed 0.400 (unreleased). Made Observed a family of two styles, a style-linked pair.
+           Added Observed Regular (usWeightClass 400), drafted from Schibsted Grotesk at wght 520 with
+           one-dot bars widened to two dots and reviewed across Google Fonts Latin Core, with strokes
+           two dots wide. Renamed the earlier style Observed Bold (usWeightClass 700); its outlines,
+           advances, kerning and features are unchanged. Each style has its own grids, under
+           sources/glyphs/regular and sources/glyphs/bold, and its own committed UFO; sources/build.sh
+           builds and ships both. The tabular figures share one width across the family, and each
+           font's STAT lists only its own weight. holes.py now fills until the grids settle.
 2026-12-18 Observed Regular 0.300 (unreleased). Committed the Regular UFO as sources/Observed.ufo, with
            every dot a component of one unexported _dot glyph; the fonts are unchanged by this. Put D,
            Ð, Đ and 5 on the cap rows 7-21 and started æ and œ on row 10 like a, e and o. Added tests

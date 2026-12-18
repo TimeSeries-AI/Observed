@@ -1,5 +1,8 @@
 # Observed glyph grids
 
+Each style has a folder of its own: `regular/` for Observed Regular and `bold/` for Observed Bold. The two folders
+hold the same file names, one grid per character that is not composed, and the rules on this page hold in both.
+
 Each UTF-8 file uses its font glyph name, `uniXXXX.txt`, with a four-digit uppercase hexadecimal Unicode value.
 For example, `uni0041.txt` holds A and `uni0061.txt` holds a. These filenames also work on case-insensitive disks.
 
@@ -14,6 +17,27 @@ status: draft
 Use the literal character after `char: `, including for quotes or a backslash. U+0020 uses `char: space`.
 The two statuses are `draft` and `reviewed`. To keep an edit, set `status: reviewed` before regenerating drafts.
 The draft command creates missing files. With `--force` it also replaces drafts. It always preserves reviewed files.
+
+## Styles
+
+The grid geometry, the missing-dot rules, the vertical metrics, the composition rules and the kerning are shared.
+Each style sets its own sampling weight, whether one-dot bars are widened, its weight class and its grids, in
+`[styles.<key>]` of [`config.toml`](../config.toml):
+
+| Style | Folder | Sampled at | `--widen` | Stems | Weight class |
+| --- | --- | --- | --- | --- | --- |
+| Regular | `regular/` | wght 520 | yes | 2 dots | 400 |
+| Bold | `bold/` | wght 760 | no | 4 dots | 700 |
+
+Regular was drafted with `draft.py --style regular` (wght 520, `--widen`, which grows each one-dot bar by one dot
+toward the inside of its part unless that would close a counter or touch another stroke), then reviewed glyph by
+glyph. It copies Bold's side bearings, its combining marks and the dotted circle, which already use two-dot strokes,
+and Bold's conventions: one-row dashes on row 15, the tail of l, the nubs on row 10 of m, n, r, æ and œ, and the
+dotted zero.
+
+A third style is not built. If a SemiBold is wanted later, the weight study recorded its settings: wght 670, no
+`--widen`, weight class 600, and four hand fixes to stems that sampled one dot narrow: b, h and k take a third
+stem column (column 2, rows 6 to 21), and i takes a third stem column (column 3, rows 11 to 21).
 
 ## Side bearings
 
@@ -44,13 +68,13 @@ Rows 7–21 span the 15-row cap height and rows 22–27 are below the baseline. 
 from the stem of i or j. Each cell is 96 font units wide and high, with a dot centred in the cell.
 The dimensions come from [config.toml](../config.toml) and the reference cap height.
 
-| Cell | Regular | Complete |
+| Cell | Shipped fonts | Complete |
 | --- | --- | --- |
 | `#` | Dot | Dot |
 | `.` | Empty | Empty |
 | `x` | Withheld dot | Dot |
 
-In the committed UFO, `sources/Observed.ufo`, each dot is a component of the `_dot` glyph placed at the centre of its
+In the committed UFOs, `sources/Observed-Regular.ufo` and `sources/Observed-Bold.ufo`, each dot is a component of the `_dot` glyph placed at the centre of its
 cell. `_dot` holds the one circle and is listed in `public.skipExportGlyphs`, so the compiled fonts contain plain
 circles and no `_dot` glyph. The UFO is generated from these grids; edit the grids, never the UFO.
 
@@ -127,11 +151,12 @@ build refuses a grid that breaks them:
 - two missing dots in a row along one stroke never sit on the same side of it (left or right of a stem, top or
   bottom of a bar).
 
-`uv run --locked python scripts/holes.py` keeps every `x` that obeys the rules and adds missing dots until each glyph
-reaches 15% of its dots or no cell can take one. `--check` only reports grids that break the rules.
+`uv run --locked python scripts/holes.py --style regular` (or `bold`) keeps every `x` that obeys the rules and adds
+missing dots until each glyph reaches 15% of its dots or no cell can take one. It repeats the fill until nothing
+changes, so one call settles a fresh grid. `--check` only reports grids that break the rules.
 
 Under these rules most glyphs cannot reach 15%: the strokes are narrow, and the end cells and junctions take no
-missing dot. The reviewed grids average about 13%.
+missing dot. Regular's grids are at about 13.5% of their dots and Bold's at about 12.9%.
 
 ## Variants
 

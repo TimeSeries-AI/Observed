@@ -9,7 +9,9 @@ A hole is an occupied cell (`#` or `x`) drawn as missing. In every glyph:
 - two holes are never adjacent, even diagonally;
 - two holes in a row along the same stroke never sit on the same side of it.
 
-Run this script to fill the base grids up to the target level; `--check` only reports violations.
+Run this script to fill the base grids up to the target level. It repeats the fill until a pass changes nothing
+and the rules hold, and fails with the glyph names if a glyph has not settled after a few passes; `--check` only
+reports violations.
 """
 
 import argparse
@@ -142,8 +144,17 @@ class Shape:
         return found
 
     def compatible(self, cell, holes):
-        """Whether `cell` may join `holes` without breaking a rule."""
-        return cell in self.eligible and not self._conflicts(cell, holes)
+        """Whether `cell` may join `holes` without breaking a rule, seen from `cell` and from every hole it joins.
+
+        The side rule looks at the nearest hole each way along a stroke, and two holes level with each other along
+        it tie, so a hole that `cell` does not see as nearest may still see `cell` as its own nearest. Checking both
+        ways keeps a filled set free of violations, so one fill settles.
+        """
+        if cell not in self.eligible or self._conflicts(cell, holes):
+            return False
+        joined = holes | {cell}
+        stroke = self.stroke[cell]
+        return not any(cell in self._conflicts(h, joined - {h}) for h in holes if self.stroke.get(h) == stroke)
 
     def violations(self, holes):
         """Describe every rule that a set of holes breaks."""
@@ -225,6 +236,37 @@ def variants(char, rows):
     return [shape.draw(holes) for holes in found[1:]]
 
 
+PASSES = 8  # Fill passes before a glyph that never settles is reported
+
+
+def fill(char, shape, current):
+    """One pass: keep the current holes, then fill up to the target.
+
+    Holes that together obey the rules are kept whole. Otherwise conflicts are resolved in reading order, which can
+    drop a hole that only conflicts with the holes before it, so a set that already obeys the rules is never
+    resolved that way.
+    """
+    if shape.violations(current):
+        kept = set()
+        for cell in sorted(current & shape.eligible, key=lambda c: (c[1], c[0])):
+            if shape.compatible(cell, kept):
+                kept.add(cell)
+    else:
+        kept = set(current)
+    return shape.place(seed(char), keep=kept)
+
+
+def settle(char, rows):
+    """Fill until a pass changes nothing and the rules hold. Return the holes, or None if it never settles."""
+    shape, current = Shape(rows), holes_of(rows)
+    for _ in range(PASSES):
+        holes = fill(char, shape, current)
+        if holes == current and not shape.violations(holes):
+            return holes
+        current = holes
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="only report grids that break the rules")
@@ -245,14 +287,11 @@ def main():
             problems += [f"{glyph_name(char)} ({char}): {p}" for p in shape.violations(current)]
             holes = current
         else:
-            valid = {h for h in current if h in shape.eligible}
-            # Keep hand-placed holes that obey the rules, resolving conflicts between them in reading order.
-            kept = set()
-            for cell in sorted(valid, key=lambda c: (c[1], c[0])):
-                if shape.compatible(cell, kept):
-                    kept.add(cell)
-            holes = shape.place(seed(char), keep=kept)
-            if holes != current:
+            holes = settle(char, glyph.rows)
+            if holes is None:
+                problems.append(f"{glyph_name(char)} ({char}): the holes did not settle in {PASSES} passes")
+                holes = current
+            elif holes != current:
                 path = observed.GLYPHS / f"{glyph_name(char)}.txt"
                 head, _, _ = path.read_text(encoding="utf-8").partition("\n\n")
                 path.write_text(head + "\n\n" + "\n".join(shape.draw(holes)) + "\n", encoding="utf-8")

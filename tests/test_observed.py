@@ -646,3 +646,15 @@ def test_holes_and_build_study_fonts_from_another_folder(project):
         # Only what the folder can draw, with the no-break space copied from the space.
         assert set(font.getBestCmap()) == {ord(c) for c in " Hnoa\u00a0"}
         assert font["STAT"].table.AxisValueArray.AxisValue[0].Value == 600
+
+
+def test_holes_settle_in_one_call(project):
+    """Fresh drafts whose withheld dots break the hole rules settle in one call: in the weight study, one fill of
+    the wght 520 drafts of v and w kept pairs that --check reports. A second call changes nothing."""
+    study = project / "study"
+    run(project, "draft", "--weight", "520", "--widen", "--out", "study", "--chars", "vw")
+    run(project, "holes", "--glyphs", "study")
+    run(project, "holes", "--glyphs", "study", "--check")
+    filled = snapshot(study)
+    run(project, "holes", "--glyphs", "study")
+    assert snapshot(study) == filled

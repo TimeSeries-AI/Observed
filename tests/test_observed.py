@@ -593,12 +593,26 @@ def snapshot(directory):
     return {p.relative_to(directory): p.read_bytes() for p in sorted(directory.rglob("*")) if p.is_file()}
 
 
+def test_widen_thickens_one_dot_bars_without_closing_counters():
+    from draft import widen
+
+    box = ["#######", "##...##", "##...##", "##...##", "#######"]
+    assert widen(box) == ["#######", "#######", "##...##", "#######", "#######"]
+    # Two empty rows inside: the bar on top takes one, and the bar below leaves the other open.
+    low = ["#######", "##...##", "##...##", "#######"]
+    assert widen(low) == ["#######", "#######", "##...##", "#######"]
+    # A bar already two dots thick, and a lone stem, stay as they are.
+    thick = ["#######", "#######", "##...##", "#######", "#######"]
+    assert widen(thick) == thick
+    assert widen(["##", "##", "##"]) == ["##", "##", "##"]
+
+
 def test_draft_study_options_write_elsewhere(project):
-    from draft import mask, sample
+    from draft import mask, sample, widen
     from observed import reference
 
     sources = snapshot(project / "sources")
-    run(project, "draft", "--weight", "520", "--out", "study/grids", "--chars", "Ho")
+    run(project, "draft", "--weight", "520", "--out", "study/grids", "--chars", "Ho", "--widen")
     assert snapshot(project / "sources") == sources
     written = sorted(p.name for p in (project / "study/grids").iterdir())
     assert written == ["uni0048.txt", "uni006F.txt"]
@@ -607,7 +621,7 @@ def test_draft_study_options_write_elsewhere(project):
         text = (project / f"study/grids/{glyph_name(char)}.txt").read_text(encoding="utf-8")
         rows = text.partition("\n\n")[2].splitlines()
         assert [r.replace("x", "#") for r in rows] != sample(reference(), char)
-        assert rows == mask(sample(font, char), char)
+        assert rows == mask(widen(sample(font, char)), char)
 
 
 def test_holes_and_build_study_fonts_from_another_folder(project):

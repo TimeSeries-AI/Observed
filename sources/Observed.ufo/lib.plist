@@ -481,6 +481,8 @@
       <string>uni0068.v2</string>
       <string>uni0069.v1</string>
       <string>uni0069.v2</string>
+      <string>uni006A.v1</string>
+      <string>uni006A.v2</string>
       <string>uni006B.v1</string>
       <string>uni006B.v2</string>
       <string>uni006C.v1</string>
@@ -1358,6 +1360,10 @@
       <key>uni0069.v2</key>
       <string>base</string>
       <key>uni006A</key>
+      <string>base</string>
+      <key>uni006A.v1</key>
+      <string>base</string>
+      <key>uni006A.v2</key>
       <string>base</string>
       <key>uni006B</key>
       <string>base</string>
@@ -3127,6 +3133,10 @@
       <string>uni0069.v2</string>
       <key>uni006A</key>
       <string>uni006A</string>
+      <key>uni006A.v1</key>
+      <string>uni006A.v1</string>
+      <key>uni006A.v2</key>
+      <string>uni006A.v2</string>
       <key>uni006B</key>
       <string>uni006B</string>
       <key>uni006B.v1</key>

@@ -61,6 +61,7 @@ Letters and figures share these rows, and a test checks them:
 - **Flat lowercase** (u v w x y z ı ȷ): the top starts on row 11.
 - **Baseline:** these lowercase letters end on row 21, except the descenders p q y ȷ. g starts on row 9, where
   its ear sits.
+- **Descenders** (g j p q y ȷ): end on row 25, four rows below the baseline.
 - **Math operators** (+ − × ÷ = < > ~): centred on row 14, within half a row.
 
 Column 0 is the first occupied column. Leave exactly one empty column after the last occupied column.

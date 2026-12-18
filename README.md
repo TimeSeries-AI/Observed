@@ -29,9 +29,12 @@ and the reader recovers the letter anyway.
   - `x` marks a dot that is missing by design.
 
   The grids are drafted automatically from the skeleton, then corrected by hand.
-- **The build** writes the grids, side bearings, kerning and variants into a UFO (`scripts/ufo.py`, generated
-  under `build/ufo/`, not committed) and compiles it with fontmake into TTF and WOFF2 (`scripts/build.py`). It is
-  byte-reproducible from the sources; `SOURCE_DATE_EPOCH` sets the timestamps.
+- **The build** writes the grids, side bearings, kerning and variants into a UFO (`scripts/ufo.py`) and compiles
+  it with fontmake into TTF and WOFF2 (`scripts/build.py`). It is byte-reproducible from the sources;
+  `SOURCE_DATE_EPOCH` sets the timestamps. The Regular UFO is committed as `sources/Observed.ufo`, as Google Fonts
+  asks, and a test checks that it equals a fresh conversion of the grids. It draws every dot as a component of
+  one `_dot` glyph, which keeps it at about 6 MB; `_dot` is not exported, so the fonts contain plain outlines.
+  Edit the grids, not the UFO: the build rewrites it.
 
 ## Build
 
@@ -124,8 +127,9 @@ The fonts carry what the Google Fonts profile checks:
   or HarfBuzz, so the fonts ship unhinted. A `gasp` table asks for smoothing at every size, and a `prep` program
   turns on dropout control, as `gftools fix-nonhinting` does.
 
-Fontspector's `googlefonts` profile reports one failure: Google Fonts wants a version of at least 1.000 and the font
-is 0.300. The warnings it still gives are expected for this design or wait on onboarding: a dot font has many more
+Fontspector's `googlefonts` profile reports one failure, which is expected until release: Google Fonts wants a
+version of at least 1.000, and the font stays at 0.300 until it is released. The warnings it still gives are
+expected for this design or wait on onboarding: a dot font has many more
 contours than the reference fonts, which also makes the TTF large (about 3.3 MB; the WOFF2 is about 33 KB); the
 accents U+02D8 to U+030C sit outside the `latin` subset until a `METADATA.pb` declares `latin-ext`; the vendor ID
 `TSAI` is not registered; the carons of ď ľ Ľ ť are drawn by hand, which the caron check cannot read; and the

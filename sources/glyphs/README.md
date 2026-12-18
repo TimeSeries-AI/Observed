@@ -50,6 +50,19 @@ The dimensions come from [config.toml](../config.toml) and the reference cap hei
 | `.` | Empty | Empty |
 | `x` | Withheld dot | Dot |
 
+In the committed UFO, `sources/Observed.ufo`, each dot is a component of the `_dot` glyph placed at the centre of its
+cell. `_dot` holds the one circle and is listed in `public.skipExportGlyphs`, so the compiled fonts contain plain
+circles and no `_dot` glyph. The UFO is generated from these grids; edit the grids, never the UFO.
+
+Letters and figures share these rows, and a test checks them:
+
+- **Capitals and figures:** rows 7–21. Q hangs its tail to row 25, and the slash of Ø runs from row 6 to row 22.
+- **Round lowercase** (a c e m n o p q r s æ œ): the top starts on row 10.
+- **Flat lowercase** (u v w x y z ı ȷ): the top starts on row 11.
+- **Baseline:** these lowercase letters end on row 21, except the descenders p q y ȷ. g starts on row 9, where
+  its ear sits.
+- **Math operators** (+ − × ÷ = < > ~): centred on row 14, within half a row.
+
 Column 0 is the first occupied column. Leave exactly one empty column after the last occupied column.
 Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is three
 empty columns across all rows. Use periods for all padding and keep the row count fixed.

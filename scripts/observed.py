@@ -12,10 +12,14 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
-GLYPHS = SOURCES / "glyphs"
 CONFIG = tomllib.loads((SOURCES / "config.toml").read_text(encoding="utf-8"))
 FONT = CONFIG["font"]
 GRID = CONFIG["grid"]
+# The styles of the family, in the order of config.toml. Each has its own grids in sources/glyphs/<key>/; the
+# functions here read the grids of the current style, which use_style() sets (the first style by default).
+STYLES = CONFIG["styles"]
+STYLE = next(iter(STYLES))
+GLYPHS = SOURCES / "glyphs" / STYLE
 # Google Fonts Latin Core (the GF_Latin_Core set of the glyphsets package, 319 characters), plus the dotted
 # circle. A test checks this list against the package.
 CHARS = "".join(map(chr, range(32, 127))) + (
@@ -40,18 +44,30 @@ class Glyph:
     rsb: int = 0  # Extra empty cells after the trailing column
 
 
+def use_style(key):
+    """Read and write the grids of style `key`, and sample the reference at its weight. Return its settings."""
+    global STYLE, GLYPHS
+    STYLE, GLYPHS = key, SOURCES / "glyphs" / key
+    return STYLES[key]
+
+
+def style():
+    """The settings of the current style: name, weight, widen and weight_class."""
+    return STYLES[STYLE]
+
+
 def reference(weight=None):
-    """The pinned Schibsted Grotesk reference, instanced at `weight` (the configured weight by default)."""
+    """The pinned Schibsted Grotesk reference, instanced at `weight` (the current style's weight by default)."""
     path = SOURCES / "reference" / FONT["source"]
     pin = path.with_name("SchibstedGrotesk.sha256").read_text().strip()
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != pin:
         raise ValueError(f"{path}: SHA-256 mismatch")
-    return instantiateVariableFont(TTFont(BytesIO(data)), {"wght": weight or FONT["weight"]}, inplace=True)
+    return instantiateVariableFont(TTFont(BytesIO(data)), {"wght": weight or style()["weight"]}, inplace=True)
 
 
 def use_glyphs(path):
-    """Read and write grids in `path` instead of sources/glyphs/, for studies outside the shipped font."""
+    """Read and write grids in `path` instead of the current style's, for studies outside the shipped fonts."""
     global GLYPHS
     GLYPHS = Path(path).resolve()
     return GLYPHS

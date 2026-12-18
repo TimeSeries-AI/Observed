@@ -2,11 +2,13 @@
 
 The grids, side bearings, kerning and generated variants in sources/ are the true sources. This step writes them
 into a UFO with quadratic outlines and feature code, so fontmake compiles the binaries without moving a point.
+Each style of the family gets its own UFO from its own grids; see observed.use_style.
 
 Each dot is a component of one glyph, _dot, which holds the single dot contour and is listed in
 public.skipExportGlyphs. At build, ufo2ft decomposes every component of a skipped glyph into a contour and drops
 _dot itself, so the binaries hold one contour per dot, exactly as if each dot had been drawn in place. The UFO
-stays small enough to commit: Regular's is committed as sources/Observed.ufo, Complete's stays under build/.
+stays small enough to commit: each style's is committed as sources/Observed-<style>.ufo, and Complete's stays
+under build/.
 """
 
 import argparse
@@ -18,6 +20,8 @@ import unicodedata
 from pathlib import Path
 
 import ufoLib2
+
+import observed
 
 from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
@@ -145,8 +149,8 @@ def dotless(order):
             "} soft_dotted;\nfeature ccmp {\n    lookup soft_dotted;\n} ccmp;\n")
 
 
-def write_ufo(path, complete=False, with_variants=True, family=None, style=None, weight_class=400):
-    """Write the UFO for Regular, or for Complete, and return its path.
+def write_ufo(path, complete=False, with_variants=True, family=None, style=None, weight_class=None):
+    """Write the UFO of the current style, or of its Complete, and return its path.
 
     `family`, `style` and `weight_class` rename a study font drawn from another grid folder (see
     observed.use_glyphs); such a font holds only the characters its grids can draw.
@@ -285,8 +289,9 @@ def write_ufo(path, complete=False, with_variants=True, family=None, style=None,
 
     base_family = family or FONT["family"]
     family = base_family + (" Complete" if complete else "")
-    style = style or FONT["style"]
-    ps_name = base_family.replace(" ", "") + ("-Complete" if complete else f"-{style}")
+    style = style or observed.style()["name"]
+    weight_class = weight_class or observed.style()["weight_class"]
+    ps_name = base_family.replace(" ", "") + ("Complete" if complete else "") + f"-{style}"
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     # MAJOR.MINOR, with the minor part read as three digits: 0.1 is 0.100 and 0.300 is 0.300.
     major, minor = version.split(".")[:2]
@@ -348,5 +353,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path, help="the .ufo directory to write")
     parser.add_argument("--complete", action="store_true", help="restore x cells for legibility tests")
     parser.add_argument("--no-variants", action="store_true", help="leave out the generated variants and calt")
+    parser.add_argument("--style", choices=observed.STYLES, default=observed.STYLE, help="the style to convert")
     args = parser.parse_args()
+    observed.use_style(args.style)
     print(write_ufo(args.output, args.complete, not args.no_variants))

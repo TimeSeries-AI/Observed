@@ -13,14 +13,32 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
-GRID = tomllib.loads((SOURCES / "config.toml").read_text())["grid"]
+CONFIG = tomllib.loads((SOURCES / "config.toml").read_text())
+GRID = CONFIG["grid"]
+FAMILY = CONFIG["font"]["family"]
+STYLES = CONFIG["styles"]
 sys.path.insert(0, str(ROOT / "scripts"))
+import observed  # noqa: E402
 from compose import BASELINE, CAP_TOP, X_TOP, compose, kind, mark_anchor  # noqa: E402
 from observed import (CARRIERS, CHARS, COMMA_CEDILLA, COPIES, DOTLESS, SPACING, composition, glyph_name, grid_chars,  # noqa: E402
                       read_glyph)
 
-GRIDS = grid_chars()
-COMPOSED = [c for c in CHARS if composition(c)]
+
+@pytest.fixture(params=list(STYLES))
+def style(request):
+    """Run a test once for every style of the family, with that style's grids current."""
+    observed.use_style(request.param)
+    yield request.param
+    observed.use_style(next(iter(STYLES)))
+
+
+def composed():
+    """The characters the current style draws by composing a base with marks."""
+    return [c for c in CHARS if composition(c)]
+
+
+def font_name(key, complete=False):
+    return FAMILY.replace(" ", "") + ("Complete" if complete else "") + "-" + STYLES[key]["name"]
 
 
 def expected(char):
@@ -73,11 +91,12 @@ def test_characters_are_google_fonts_latin_core():
     assert set(map(ord, CHARS)) - set(map(ord, CARRIERS)) == set(unicodes_per_glyphset("GF_Latin_Core"))
 
 
-def test_grid_coverage_and_spacing():
-    files = list((SOURCES / "glyphs").glob("*.txt"))
-    assert {p.stem for p in files} == {f"uni{ord(c):04X}" for c in GRIDS}
-    # Every new character since the ASCII set has a reviewed grid; only a composed letter has none.
-    assert all(read_glyph(c).status == "reviewed" for c in GRIDS if ord(c) > 0xD7)
+def test_grid_coverage_and_spacing(style):
+    files = list((SOURCES / "glyphs" / style).glob("*.txt"))
+    grids = grid_chars()
+    assert {p.stem for p in files} == {f"uni{ord(c):04X}" for c in grids}
+    # Every grid of every style is reviewed; only a composed letter has none.
+    assert all(read_glyph(c).status == "reviewed" for c in grids)
     for path in files:
         char = chr(int(path.stem[3:], 16))
         header, grid = path.read_text(encoding="utf-8").split("\n\n")
@@ -103,16 +122,17 @@ def test_grid_coverage_and_spacing():
             assert "#" in rows[gap - 1] and "#" in rows[gap + 1]
 
 
-def test_draft_dots_match_unmasked_skeleton_and_obey_limits():
-    from draft import sample
+def test_draft_dots_match_unmasked_skeleton_and_obey_limits(style):
+    from draft import sample, widen
     from observed import read_grid, reference
 
     font = reference()
-    for char in GRIDS:
+    for char in grid_chars():
         status, rows = read_grid(char)
         if status == "reviewed":
             continue
-        assert [r.replace("x", "#") for r in rows] == sample(font, char), char
+        drawn = sample(font, char)
+        assert [r.replace("x", "#") for r in rows] == (widen(drawn) if STYLES[style]["widen"] else drawn), char
         dots = {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell != "."}
         holes = {(x, y) for x, y in dots if rows[y][x] == "x"}
         limit = min(14, round(0.15 * len(dots))) if len(dots) >= 12 else 0
@@ -137,8 +157,8 @@ def test_short_stroke_reaches_target_only_at_twelve_dots():
     assert mask(["####"] * 3, "A") == ["####", "x##x", "####"]
 
 
-def test_force_restores_drafts_but_protects_reviews(project):
-    directory = project / "sources/glyphs"
+def test_force_restores_drafts_but_protects_reviews(project, style):
+    directory = project / "sources/glyphs" / style
     a, b = directory / "uni0041.txt", directory / "uni0042.txt"
     reviewed = a.read_bytes().replace(b"status: draft", b"status: reviewed")
     a.write_bytes(reviewed)
@@ -146,16 +166,16 @@ def test_force_restores_drafts_but_protects_reviews(project):
     if b"status: draft" in originals[b]:
         # An older draft can have a different vertical extent.
         b.write_bytes(originals[b].rsplit(b"\n", 2)[0] + b"\n")
-    run(project, "draft")
+    run(project, "draft", "--style", style)
     assert a.read_bytes() == reviewed
-    run(project, "draft", "--force")
+    run(project, "draft", "--style", style, "--force")
     for path, original in originals.items():
         assert path.read_bytes() == original, path
 
 
 @pytest.mark.parametrize("problem", ["width", "header", "cell"])
-def test_build_rejects_bad_grid(project, problem):
-    path = project / "sources/glyphs/uni0061.txt"
+def test_build_rejects_bad_grid(project, style, problem):
+    path = project / "sources/glyphs" / style / "uni0061.txt"
     text = path.read_bytes()
     if problem == "width":
         text = text.rstrip() + b".\n"
@@ -164,15 +184,15 @@ def test_build_rejects_bad_grid(project, problem):
     else:
         text = text.replace(b".", b"?", 1)
     path.write_bytes(text)
-    result = run(project, "build", check=False)
+    result = run(project, "build", "--style", style, check=False)
     assert result.returncode and path.name in result.stderr
 
 
-def test_dash_advances_and_dotted_zero(project):
+def test_dash_advances_and_dotted_zero(project, style):
     from fontTools.pens.pointInsidePen import PointInsidePen
 
-    run(project, "build")
-    with TTFont(project / "build/Observed-Regular.ttf") as font:
+    run(project, "build", "--style", style)
+    with TTFont(project / f"build/{font_name(style)}.ttf") as font:
         cmap = font.getBestCmap()
         hyphen, en, em = [font["hmtx"][cmap[ord(c)]][0] for c in "-–—"]
         assert hyphen < en < em
@@ -186,20 +206,21 @@ def test_dash_advances_and_dotted_zero(project):
 
 
 @pytest.mark.parametrize("complete", [False, True])
-def test_reproducible_font_and_cell_placement(project, complete):
-    from observed import read_glyph
-    source = instantiateVariableFont(TTFont(next((SOURCES / "reference").glob("*.ttf"))), {"wght": 760})
+def test_reproducible_font_and_cell_placement(project, style, complete):
+    settings = STYLES[style]
+    source = instantiateVariableFont(TTFont(next((SOURCES / "reference").glob("*.ttf"))),
+                                     {"wght": settings["weight"]})
     pitch = source["OS/2"].sCapHeight / 15
-    args = ["--complete"] if complete else []
-    name = "Observed-Complete" if complete else "Observed-Regular"
+    args = ["--style", style] + (["--complete"] if complete else [])
+    name = font_name(style, complete)
     paths = [project / "build" / f"{name}.{ext}" for ext in ("ttf", "woff2")]
     run(project, "build", *args)
     first = [path.read_bytes() for path in paths]
     run(project, "build", *args)
     assert [path.read_bytes() for path in paths] == first
-    # The binaries come from a UFO converted from the grids: Regular's is the committed sources/Observed.ufo,
-    # Complete's stays under build/.
-    ufo = project / ("build/ufo/Observed-Complete.ufo" if complete else "sources/Observed.ufo")
+    # The binaries come from a UFO converted from the grids: a style's is committed as sources/Observed-<Style>.ufo,
+    # and Complete's stays under build/.
+    ufo = project / (f"build/ufo/{name}.ufo" if complete else f"sources/{name}.ufo")
     assert (ufo / "fontinfo.plist").is_file()
     for path in paths:
         with TTFont(path) as font:
@@ -220,7 +241,12 @@ def test_reproducible_font_and_cell_placement(project, complete):
             get_name = font["name"].getDebugName
             assert get_name(0) == ". ".join((ROOT / "OFL.txt").read_text(encoding="utf-8").splitlines()[:2])
             assert get_name(1) == ("Observed Complete" if complete else "Observed")
-            assert get_name(2) == "Regular" and get_name(6) == name
+            assert get_name(2) == settings["name"] and get_name(6) == name
+            # Regular and Bold are a style-linked pair: the RIBBI bits say which is which.
+            bold = settings["name"] == "Bold"
+            assert os2.usWeightClass == settings["weight_class"]
+            assert bool(os2.fsSelection & (1 << 5)) == bold and bool(os2.fsSelection & (1 << 6)) == (not bold)
+            assert font["head"].macStyle & 1 == bold
             assert get_name(5) == "Version 0.300" and get_name(8) == get_name(9) == "Time-Series.AI"
             assert get_name(13) == ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
                                     "This license is available with a FAQ at: https://openfontlicense.org")
@@ -245,23 +271,25 @@ def test_reproducible_font_and_cell_placement(project, complete):
 
 @pytest.fixture(scope="module")
 def builds(tmp_path_factory):
-    """Regular built with and without variants, each twice, from one copy of the project."""
+    """Every style built with and without variants, each twice, from one copy of the project."""
     project = tmp_path_factory.mktemp("builds")
     shutil.copytree(ROOT / "scripts", project / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(SOURCES, project / "sources")
     for name in ("OFL.txt", "pyproject.toml"):
         shutil.copy(ROOT / name, project)
-    out = {}
+    out = {key: {} for key in STYLES}
     for label, args in (("variants", []), ("plain", ["--no-variants"])):
-        first = None
+        first = {}
         for _ in range(2):
             run(project, "build", *args)
-            data = [(project / f"build/Observed-Regular.{ext}").read_bytes() for ext in ("ttf", "woff2")]
-            assert first is None or data == first, f"{label} build is not reproducible"
-            first = data
-        path = project / f"build/{label}.ttf"
-        path.write_bytes(first[0])
-        out[label] = path
+            for key in STYLES:
+                data = [(project / f"build/{font_name(key)}.{ext}").read_bytes() for ext in ("ttf", "woff2")]
+                assert first.get(key, data) == data, f"{key} {label} build is not reproducible"
+                first[key] = data
+        for key in STYLES:
+            path = project / f"build/{key}-{label}.ttf"
+            path.write_bytes(first[key][0])
+            out[key][label] = path
     return out
 
 
@@ -269,10 +297,10 @@ def pitch_of(font):
     return font["OS/2"].sCapHeight / GRID["cap_rows"]
 
 
-def test_side_bearings_and_kerning_are_whole_cells(builds):
-    with TTFont(builds["variants"]) as font:
+def test_side_bearings_and_kerning_are_whole_cells(builds, style):
+    with TTFont(builds[style]["variants"]) as font:
         pitch = pitch_of(font)
-        for char in GRIDS:
+        for char in grid_chars():
             glyph = read_glyph(char)
             assert glyph.lsb in (0, 1, 2) and glyph.rsb in (0, 1, 2)
             assert font["hmtx"][font.getBestCmap()[ord(char)]][0] % pitch == 0
@@ -299,15 +327,15 @@ def test_kerning_source_rejects_bad_lines(tmp_path, line):
         read_kerning(path)
 
 
-def test_variants_obey_rules_and_differ(builds):
+def test_variants_obey_rules_and_differ(builds, style):
     sys.path.insert(0, str(ROOT / "scripts"))
     from holes import Shape, holes_of, variants
 
-    with TTFont(builds["variants"]) as font:
+    with TTFont(builds[style]["variants"]) as font:
         order = set(font.getGlyphOrder())
         widths = font["hmtx"]
         counted = 0
-        for char in GRIDS:
+        for char in grid_chars():
             base = read_glyph(char).rows
             shape, holes = Shape(base), holes_of(base)
             assert not shape.violations(holes), char
@@ -326,34 +354,34 @@ def test_variants_obey_rules_and_differ(builds):
             assert len({frozenset(s) for s in sets}) == len(sets), char
         assert counted >= 2 * 60
         # A composed letter takes its base's holes and variants: é cycles like e.
-        for char in COMPOSED:
+        for char in composed():
             base = composition(char)[0]
             name, base_name = glyph_name(char), glyph_name(base)
             for n in range(1, 3):
                 assert (f"{name}.v{n}" in order) == (f"{base_name}.v{n}" in order), char
 
 
-def test_calt_cycles_variants_unless_disabled(builds):
-    with TTFont(builds["variants"]) as font:
+def test_calt_cycles_variants_unless_disabled(builds, style):
+    with TTFont(builds[style]["variants"]) as font:
         features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
         assert features == ["calt", "ccmp", "tnum"]
         order = font.getGlyphOrder()
         assert any(name.endswith(".v2") for name in order)
-    with TTFont(builds["plain"]) as font:
+    with TTFont(builds[style]["plain"]) as font:
         features = [r.FeatureTag for r in font["GSUB"].table.FeatureList.FeatureRecord]
         assert features == ["ccmp", "tnum"]
         assert not any(".v" in name for name in font.getGlyphOrder())
         assert {r.FeatureTag for r in font["GPOS"].table.FeatureList.FeatureRecord} == {"kern", "mark"}
 
 
-def test_build_rejects_holes_that_break_the_rules(project):
-    path = project / "sources/glyphs/uni0048.txt"
+def test_build_rejects_holes_that_break_the_rules(project, style):
+    path = project / "sources/glyphs" / style / "uni0048.txt"
     head, _, body = path.read_text(encoding="utf-8").partition("\n\n")
     rows = body.splitlines()
     # Put two holes side by side in the middle of the left stem of H.
     rows[15] = "x" + "x" + rows[15][2:]
     path.write_text(head + "\n\n" + "\n".join(rows) + "\n", encoding="utf-8")
-    result = run(project, "build", check=False)
+    result = run(project, "build", "--style", style, check=False)
     assert result.returncode and "uni0048" in result.stderr
 
 
@@ -361,10 +389,10 @@ def ink(rows):
     return {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell != "."}
 
 
-def test_accents_keep_a_clear_row():
+def test_accents_keep_a_clear_row(style):
     """Marks above sit in rows 1-6 over capitals and above the x-height over lowercase, with an empty row
     between mark and letter; marks below sit under the baseline."""
-    for char in COMPOSED:
+    for char in composed():
         base, marks = composition(char)
         base_rows = read_glyph(base).rows
         rows, pad = compose(base, base_rows, marks)
@@ -381,7 +409,7 @@ def test_accents_keep_a_clear_row():
             assert not above, char
 
 
-def test_combining_marks_match_precomposed_letters(builds, tmp_path):
+def test_combining_marks_match_precomposed_letters(builds, style, tmp_path):
     """A base followed by combining marks (as in NFD text) puts the dots where the precomposed letter has them.
 
     HarfBuzz would recompose such a sequence into the precomposed glyph, so the sequences are shaped with a copy of
@@ -390,12 +418,13 @@ def test_combining_marks_match_precomposed_letters(builds, tmp_path):
     import uharfbuzz as hb
     from fontTools import subset
 
-    full = builds["plain"]
+    full = builds[style]["plain"]
+    letters = composed()
     bare = tmp_path / "bare.ttf"
     options = subset.Options(layout_features=["*"], glyph_names=True, notdef_outline=True, name_IDs=["*"])
     with TTFont(full) as font:
         subsetter = subset.Subsetter(options)
-        subsetter.populate(unicodes=[ord(c) for c in CHARS if c not in COMPOSED])
+        subsetter.populate(unicodes=[ord(c) for c in CHARS if c not in letters])
         subsetter.subset(font)
         font.save(bare)
 
@@ -419,9 +448,9 @@ def test_combining_marks_match_precomposed_letters(builds, tmp_path):
                 x += pos.x_advance
             return out
 
-    assert len(COMPOSED) >= 130
+    assert len(letters) >= 130
     wrong = []
-    for char in COMPOSED:
+    for char in letters:
         text = unicodedata.normalize("NFD", char)
         if text[0] in COMMA_CEDILLA:
             # The precomposed Latvian and Livonian letters take a comma below; U+0327 itself stays a cedilla.
@@ -431,8 +460,8 @@ def test_combining_marks_match_precomposed_letters(builds, tmp_path):
     assert not wrong
 
 
-def test_kerning_classes_include_composed_letters(builds):
-    with TTFont(builds["variants"]) as font:
+def test_kerning_classes_include_composed_letters(builds, style):
+    with TTFont(builds[style]["variants"]) as font:
         pairs = [t for lookup in font["GPOS"].table.LookupList.Lookup if lookup.LookupType == 2
                  for t in lookup.SubTable if t.Format == 2]
         assert pairs
@@ -440,7 +469,7 @@ def test_kerning_classes_include_composed_letters(builds):
         for table in pairs:
             first, second = table.ClassDef1.classDefs, table.ClassDef2.classDefs
             covered = set(table.Coverage.glyphs)
-            for char in COMPOSED:
+            for char in composed():
                 base = glyph_name(undotted.get(composition(char)[0], composition(char)[0]))
                 name = glyph_name(char)
                 assert (base in covered) == (name in covered), char
@@ -448,12 +477,12 @@ def test_kerning_classes_include_composed_letters(builds):
                 assert second.get(base, 0) == second.get(name, 0), char
 
 
-def test_figures_are_proportional_with_tabular_forms(builds):
+def test_figures_are_proportional_with_tabular_forms(builds, style):
     import uharfbuzz as hb
 
     from observed import FIGURES
 
-    path = builds["variants"]
+    path = builds[style]["variants"]
     font = hb.Font(hb.Face(hb.Blob.from_file_path(str(path))))
     with TTFont(path) as tt:
         pitch, order, hmtx = pitch_of(tt), tt.getGlyphOrder(), tt["hmtx"]
@@ -487,16 +516,17 @@ def test_committed_fonts_equal_a_fresh_build(project):
     run(project, "build")
     run(project, "ship")
     shipped = sorted(p.relative_to(ROOT) for p in (ROOT / "fonts").rglob("*") if p.is_file())
-    assert shipped == [Path("fonts/ttf/Observed-Regular.ttf"), Path("fonts/webfonts/Observed-Regular.woff2")]
+    assert shipped == sorted(Path(f"fonts/{kind}/{font_name(key)}.{ext}") for key in STYLES
+                             for kind, ext in (("ttf", "ttf"), ("webfonts", "woff2")))
     for path in shipped:
         assert (project / path).read_bytes() == (ROOT / path).read_bytes(), path
 
 
-def test_committed_ufo_equals_a_fresh_conversion(project):
+def test_committed_ufo_equals_a_fresh_conversion(project, style):
     import ufoLib2
-    committed = SOURCES / "Observed.ufo"
-    run(project, "build")
-    fresh = project / "sources/Observed.ufo"
+    committed = SOURCES / f"{font_name(style)}.ufo"
+    run(project, "build", "--style", style)
+    fresh = project / f"sources/{font_name(style)}.ufo"
     files = sorted(p.relative_to(committed) for p in committed.rglob("*") if p.is_file())
     assert files == sorted(p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file())
     for path in files:
@@ -511,7 +541,7 @@ def test_committed_ufo_equals_a_fresh_conversion(project):
         for component in glyph.components:
             assert component.baseGlyph == "_dot" and component.transformation[:4] == (1, 0, 0, 1)
             assert all(isinstance(v, int) for v in component.transformation[4:]), glyph.name
-    with TTFont(ROOT / "fonts/ttf/Observed-Regular.ttf") as font:
+    with TTFont(ROOT / f"fonts/ttf/{font_name(style)}.ttf") as font:
         assert "_dot" not in font.getGlyphOrder()
         assert not any(font["glyf"][name].isComposite() for name in font.getGlyphOrder())
 
@@ -532,8 +562,8 @@ def test_requirements_match_the_lock_file():
     assert pinned == locked
 
 
-def test_google_fonts_tables(builds):
-    with TTFont(builds["variants"]) as font:
+def test_google_fonts_tables(builds, style):
+    with TTFont(builds[style]["variants"]) as font:
         assert [a.AxisTag for a in font["STAT"].table.DesignAxisRecord.Axis] == ["wght", "ital"]
         assert font["meta"].data == {"dlng": "Latn", "slng": "Latn"}
         assert font.getBestCmap()[0x20] == "space"
@@ -566,8 +596,8 @@ FLAT = "uvwxyzıȷ"
 DESCENDERS = "pqyȷ"
 
 
-def test_letters_and_figures_keep_their_rows():
-    capitals = [c for c in GRIDS if unicodedata.category(c) == "Lu"]
+def test_letters_and_figures_keep_their_rows(style):
+    capitals = [c for c in grid_chars() if unicodedata.category(c) == "Lu"]
     assert len(capitals) > 26
     for char in capitals:
         assert span(char) == CAP_EXCEPTIONS.get(char, (CAP_TOP, BASELINE)), char
@@ -582,7 +612,7 @@ def test_letters_and_figures_keep_their_rows():
         assert span(char)[1] == BASELINE + 4, char
 
 
-def test_math_operators_share_a_centre():
+def test_math_operators_share_a_centre(style):
     """The operators centre on the middle row of the cap height; one of even height sits half a row off it."""
     middle = (CAP_TOP + BASELINE) / 2
     for char in "+<=>~×÷−":
@@ -628,13 +658,13 @@ def test_holes_and_build_study_fonts_from_another_folder(project):
     study = project / "study"
     study.mkdir()
     for char in " Hnoa":
-        source = project / f"sources/glyphs/{glyph_name(char)}.txt"
+        source = project / f"sources/glyphs/{next(iter(STYLES))}/{glyph_name(char)}.txt"
         (study / source.name).write_text(source.read_text(encoding="utf-8").replace("x", "#"), encoding="utf-8")
     sources = snapshot(project / "sources")
     run(project, "holes", "--glyphs", "study")
     run(project, "holes", "--glyphs", "study", "--check")
     assert "x" in (study / "uni006E.txt").read_text(encoding="utf-8")
-    run(project, "build", "--glyphs", "study", "--family", "Observed Study", "--style", "SemiBold",
+    run(project, "build", "--glyphs", "study", "--family", "Observed Study", "--name", "SemiBold",
         "--weight-class", "600", "--output", "out")
     assert snapshot(project / "sources") == sources
     assert not (project / "build").exists()

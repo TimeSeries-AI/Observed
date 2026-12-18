@@ -267,23 +267,16 @@ def settle(char, rows):
     return None
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="only report grids that break the rules")
-    parser.add_argument("--glyphs", help="work on the grids in this folder instead of sources/glyphs/; "
-                        "characters without a grid there are skipped")
-    args = parser.parse_args()
-    chars = grid_chars()
-    if args.glyphs:
-        observed.use_glyphs(args.glyphs)
-        chars = [c for c in grid_chars() if (observed.GLYPHS / f"{glyph_name(c)}.txt").exists()]
+def fill_folder(check):
+    """Fill (or with `check`, check) the grids of the current folder. Return (missing, total, problems)."""
+    chars = [c for c in grid_chars() if (observed.GLYPHS / f"{glyph_name(c)}.txt").exists()]
     total = missing = 0
     problems = []
     for char in chars:
         glyph = read_glyph(char)
         shape = Shape(glyph.rows)
         current = holes_of(glyph.rows)
-        if args.check:
+        if check:
             problems += [f"{glyph_name(char)} ({char}): {p}" for p in shape.violations(current)]
             holes = current
         else:
@@ -297,7 +290,27 @@ def main():
                 path.write_text(head + "\n\n" + "\n".join(shape.draw(holes)) + "\n", encoding="utf-8")
         total += len(shape.cells)
         missing += len(holes)
-    print(f"{missing} of {total} dots missing ({100 * missing / total:.2f}%)")
+    return missing, total, problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="only report grids that break the rules")
+    parser.add_argument("--style", choices=observed.STYLES, action="append",
+                        help="work on this style's grids (repeatable; default: every style)")
+    parser.add_argument("--glyphs", help="work on the grids in this folder instead; characters without a grid "
+                        "there are skipped")
+    args = parser.parse_args()
+    problems = []
+    for key in (args.style or list(observed.STYLES))[:1 if args.glyphs else None]:
+        observed.use_style(key)
+        label = key
+        if args.glyphs:
+            observed.use_glyphs(args.glyphs)
+            label = args.glyphs
+        missing, total, found = fill_folder(args.check)
+        print(f"{label}: {missing} of {total} dots missing ({100 * missing / total:.2f}%)")
+        problems += found
     if problems:
         raise SystemExit("\n".join(problems))
 

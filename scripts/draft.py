@@ -111,31 +111,40 @@ def mask(rows, char):
             for y, row in enumerate(rows)]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--force", action="store_true", help="also regenerate existing drafts")
-    parser.add_argument("--weight", type=float, help="sample the reference at this wght (default: config.toml)")
-    parser.add_argument("--out", help="write the grids to this folder instead of sources/glyphs/")
-    parser.add_argument("--chars", help="draft only these characters")
-    parser.add_argument("--widen", action="store_true", help="widen one-dot horizontal strokes to two dots")
-    args = parser.parse_args()
-    font = reference(args.weight)
-    glyphs = observed.use_glyphs(args.out) if args.out else observed.GLYPHS
-    glyphs.mkdir(parents=bool(args.out), exist_ok=True)
+def draft_folder(font, glyphs, chars, force, widen_rows):
+    """Write drafts of `chars` into `glyphs`, keeping reviewed grids. Return the number written."""
     written = 0
-    chars = grid_chars()
-    if args.chars:
-        chars = [c for c in chars if c in args.chars]
     for char in chars:
         path = glyphs / f"{glyph_name(char)}.txt"
         draft_header = header(char) + "status: draft\n\n"
-        if path.exists() and (not args.force or not path.read_text(encoding="utf-8").startswith(draft_header)):
+        if path.exists() and (not force or not path.read_text(encoding="utf-8").startswith(draft_header)):
             continue
         rows = sample(font, char)
-        rows = mask(widen(rows) if args.widen else rows, char)
+        rows = mask(widen(rows) if widen_rows else rows, char)
         path.write_text(draft_header + "\n".join(rows) + "\n", encoding="utf-8")
         written += 1
-    print(f"Wrote {written} drafts, kept {len(chars) - written} existing grids.")
+    return written
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--style", choices=observed.STYLES, action="append",
+                        help="draft this style's grids (repeatable; default: every style)")
+    parser.add_argument("--force", action="store_true", help="also regenerate existing drafts")
+    parser.add_argument("--weight", type=float, help="sample the reference at this wght (default: the style's)")
+    parser.add_argument("--out", help="write the grids to this folder instead of the style's")
+    parser.add_argument("--chars", help="draft only these characters, even ones that are composed by default")
+    parser.add_argument("--widen", action="store_true",
+                        help="widen one-dot horizontal strokes to two dots (default: the style's setting)")
+    args = parser.parse_args()
+    for key in (args.style or list(observed.STYLES))[:1 if args.out else None]:
+        settings = observed.use_style(key)
+        font = reference(args.weight)
+        glyphs = observed.use_glyphs(args.out) if args.out else observed.GLYPHS
+        glyphs.mkdir(parents=True, exist_ok=True)
+        chars = [c for c in observed.CHARS if c in args.chars] if args.chars else grid_chars()
+        written = draft_folder(font, glyphs, chars, args.force, args.widen or settings["widen"])
+        print(f"{key}: wrote {written} drafts, kept {len(chars) - written} existing grids.")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,17 @@
 [font]
 family = "Observed"
-style = "Regular"
 vendor = "Time-Series.AI"
 designer = "Time-Series.AI"
 source = "SchibstedGrotesk[wght].ttf"
-weight = 760
+
+# One table per style. Each style has its own grids in sources/glyphs/<key>/ and its own committed UFO,
+# sources/Observed-<name>.ufo. The grid geometry, the hole rules, the vertical metrics, the composition rules and
+# the kerning below are shared by every style.
+[styles.bold]
+name = "Bold"
+weight = 760          # wght at which draft.py samples the reference
+widen = false         # draft.py --widen: grow one-dot horizontal strokes to two dots
+weight_class = 700    # usWeightClass, and the style's value on the STAT wght axis
 
 [grid]
 cap_rows = 15

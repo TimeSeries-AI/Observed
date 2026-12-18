@@ -2,7 +2,11 @@
 
 The grids, side bearings, kerning and generated variants in sources/ are the true sources. This step writes them
 into a UFO with quadratic outlines and feature code, so fontmake compiles the binaries without moving a point.
-The UFOs are generated, not committed.
+
+Each dot is a component of one glyph, _dot, which holds the single dot contour and is listed in
+public.skipExportGlyphs. At build, ufo2ft decomposes every component of a skipped glyph into a contour and drops
+_dot itself, so the binaries hold one contour per dot, exactly as if each dot had been drawn in place. The UFO
+stays small enough to commit: Regular's is committed as sources/Observed.ufo, Complete's stays under build/.
 """
 
 import argparse
@@ -44,8 +48,29 @@ def circle(radius):
     return offsets
 
 
-def draw(glyph, rows, pitch, dot, complete, shift=0):
-    """Add one closed quadratic contour per dot, in TrueType (clockwise) direction."""
+DOT = "_dot"
+
+
+def dot_glyph(ufo, dot):
+    """Add the _dot glyph: one closed quadratic contour, in TrueType (clockwise) direction, centred on the origin."""
+    glyph = ufo.newGlyph(DOT)
+    pen = glyph.getPointPen()
+    pen.beginPath()
+    # Even points are on the curve and odd points are controls; the last control closes the contour.
+    for i, point in enumerate(dot):
+        pen.addPoint(point, segmentType=None if i % 2 else "qcurve")
+    pen.endPath()
+    ufo.lib["public.skipExportGlyphs"] = [DOT]
+
+
+def whole(value):
+    if value != int(value):
+        raise ValueError(f"a dot must sit on whole units, not {value}")
+    return int(value)
+
+
+def draw(glyph, rows, pitch, complete, shift=0):
+    """Place one _dot component per dot, at whole-number offsets."""
     pen = glyph.getPointPen()
     for y, row in enumerate(rows):
         cy = (GRID["baseline_row"] - y - 0.5) * pitch
@@ -53,12 +78,7 @@ def draw(glyph, rows, pitch, dot, complete, shift=0):
             if cell == "." or (cell == "x" and not complete):
                 continue
             cx = (shift + x + 0.5) * pitch
-            points = [(cx + dx, cy + dy) for dx, dy in dot]
-            pen.beginPath()
-            # Even points are on the curve and odd points are controls; the last control closes the contour.
-            for i, point in enumerate(points):
-                pen.addPoint(point, segmentType=None if i % 2 else "qcurve")
-            pen.endPath()
+            pen.addComponent(DOT, (1, 0, 0, 1, whole(cx), whole(cy)))
 
 
 def kerning(pitch, order):
@@ -130,12 +150,14 @@ def write_ufo(path, complete=False, with_variants=True):
     dot = circle(pitch * GRID["radius"])
 
     ufo = ufoLib2.Font()
+    dot_glyph(ufo, dot)
     order = [".notdef"]
     problems, extra, marks, bases = [], [], [], []
 
     def anchor(glyph, name, cell, shift):
         x, y = cell
-        glyph.appendAnchor({"name": name, "x": (shift + x + 0.5) * pitch, "y": (BASELINE - y + 0.5) * pitch})
+        glyph.appendAnchor({"name": name, "x": whole((shift + x + 0.5) * pitch),
+                            "y": whole((BASELINE - y + 0.5) * pitch)})
 
     def anchors(glyph, char, rows, shift):
         """Give a letter (or the dotted circle) the anchors that the mark feature attaches marks to."""
@@ -148,7 +170,7 @@ def write_ufo(path, complete=False, with_variants=True):
         if unicode is not None:
             glyph.unicodes = [unicode]
         glyph.width = width
-        draw(glyph, rows, pitch, dot, complete, shift)
+        draw(glyph, rows, pitch, complete, shift)
         return glyph
 
     # The .notdef glyph is a plain box the height of a capital, one cell thick, so a missing character shows as

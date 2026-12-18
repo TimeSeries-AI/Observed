@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni005F" format="2">
+  <advance width="864"/>
+  <unicode hex="005F"/>
+  <outline>
+    <component base="_dot" xOffset="48" yOffset="-48"/>
+    <component base="_dot" xOffset="144" yOffset="-48"/>
+    <component base="_dot" xOffset="240" yOffset="-48"/>
+    <component base="_dot" xOffset="432" yOffset="-48"/>
+    <component base="_dot" xOffset="528" yOffset="-48"/>
+    <component base="_dot" xOffset="624" yOffset="-48"/>
+    <component base="_dot" xOffset="720" yOffset="-48"/>
+    <component base="_dot" xOffset="48" yOffset="-144"/>
+    <component base="_dot" xOffset="240" yOffset="-144"/>
+    <component base="_dot" xOffset="336" yOffset="-144"/>
+    <component base="_dot" xOffset="432" yOffset="-144"/>
+    <component base="_dot" xOffset="528" yOffset="-144"/>
+    <component base="_dot" xOffset="720" yOffset="-144"/>
+    <component base="_dot" xOffset="48" yOffset="-240"/>
+    <component base="_dot" xOffset="144" yOffset="-240"/>
+    <component base="_dot" xOffset="240" yOffset="-240"/>
+    <component base="_dot" xOffset="336" yOffset="-240"/>
+    <component base="_dot" xOffset="528" yOffset="-240"/>
+    <component base="_dot" xOffset="624" yOffset="-240"/>
+    <component base="_dot" xOffset="720" yOffset="-240"/>
+  </outline>
+</glyph>

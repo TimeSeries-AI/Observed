@@ -197,8 +197,10 @@ def test_reproducible_font_and_cell_placement(project, complete):
     first = [path.read_bytes() for path in paths]
     run(project, "build", *args)
     assert [path.read_bytes() for path in paths] == first
-    # The binaries come from a UFO generated from the grids under build/, which is never committed.
-    assert (project / "build/ufo" / f"{name}.ufo" / "fontinfo.plist").is_file()
+    # The binaries come from a UFO converted from the grids: Regular's is the committed sources/Observed.ufo,
+    # Complete's stays under build/.
+    ufo = project / ("build/ufo/Observed-Complete.ufo" if complete else "sources/Observed.ufo")
+    assert (ufo / "fontinfo.plist").is_file()
     for path in paths:
         with TTFont(path) as font:
             cmap = font.getBestCmap()
@@ -488,6 +490,30 @@ def test_committed_fonts_equal_a_fresh_build(project):
     assert shipped == [Path("fonts/ttf/Observed-Regular.ttf"), Path("fonts/webfonts/Observed-Regular.woff2")]
     for path in shipped:
         assert (project / path).read_bytes() == (ROOT / path).read_bytes(), path
+
+
+def test_committed_ufo_equals_a_fresh_conversion(project):
+    import ufoLib2
+    committed = SOURCES / "Observed.ufo"
+    run(project, "build")
+    fresh = project / "sources/Observed.ufo"
+    files = sorted(p.relative_to(committed) for p in committed.rglob("*") if p.is_file())
+    assert files == sorted(p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file())
+    for path in files:
+        assert (committed / path).read_bytes() == (fresh / path).read_bytes(), path
+    # Every dot is a component of _dot at whole units; _dot holds the one contour and is not exported.
+    ufo = ufoLib2.Font.open(committed)
+    assert ufo.lib["public.skipExportGlyphs"] == ["_dot"] and len(ufo["_dot"].contours) == 1
+    for glyph in ufo:
+        if glyph.name in (".notdef", "_dot"):
+            continue
+        assert not glyph.contours, glyph.name
+        for component in glyph.components:
+            assert component.baseGlyph == "_dot" and component.transformation[:4] == (1, 0, 0, 1)
+            assert all(isinstance(v, int) for v in component.transformation[4:]), glyph.name
+    with TTFont(ROOT / "fonts/ttf/Observed-Regular.ttf") as font:
+        assert "_dot" not in font.getGlyphOrder()
+        assert not any(font["glyf"][name].isComposite() for name in font.getGlyphOrder())
 
 
 def test_requirements_match_the_lock_file():

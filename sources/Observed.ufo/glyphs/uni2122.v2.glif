@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni2122.v2" format="2">
+  <advance width="1728"/>
+  <outline>
+    <component base="_dot" xOffset="48" yOffset="1392"/>
+    <component base="_dot" xOffset="144" yOffset="1392"/>
+    <component base="_dot" xOffset="240" yOffset="1392"/>
+    <component base="_dot" xOffset="336" yOffset="1392"/>
+    <component base="_dot" xOffset="528" yOffset="1392"/>
+    <component base="_dot" xOffset="624" yOffset="1392"/>
+    <component base="_dot" xOffset="816" yOffset="1392"/>
+    <component base="_dot" xOffset="912" yOffset="1392"/>
+    <component base="_dot" xOffset="1008" yOffset="1392"/>
+    <component base="_dot" xOffset="1296" yOffset="1392"/>
+    <component base="_dot" xOffset="1392" yOffset="1392"/>
+    <component base="_dot" xOffset="1488" yOffset="1392"/>
+    <component base="_dot" xOffset="1584" yOffset="1392"/>
+    <component base="_dot" xOffset="48" yOffset="1296"/>
+    <component base="_dot" xOffset="240" yOffset="1296"/>
+    <component base="_dot" xOffset="336" yOffset="1296"/>
+    <component base="_dot" xOffset="432" yOffset="1296"/>
+    <component base="_dot" xOffset="528" yOffset="1296"/>
+    <component base="_dot" xOffset="624" yOffset="1296"/>
+    <component base="_dot" xOffset="816" yOffset="1296"/>
+    <component base="_dot" xOffset="912" yOffset="1296"/>
+    <component base="_dot" xOffset="1104" yOffset="1296"/>
+    <component base="_dot" xOffset="1296" yOffset="1296"/>
+    <component base="_dot" xOffset="1392" yOffset="1296"/>
+    <component base="_dot" xOffset="1584" yOffset="1296"/>
+    <component base="_dot" xOffset="240" yOffset="1200"/>
+    <component base="_dot" xOffset="336" yOffset="1200"/>
+    <component base="_dot" xOffset="816" yOffset="1200"/>
+    <component base="_dot" xOffset="912" yOffset="1200"/>
+    <component base="_dot" xOffset="1008" yOffset="1200"/>
+    <component base="_dot" xOffset="1104" yOffset="1200"/>
+    <component base="_dot" xOffset="1392" yOffset="1200"/>
+    <component base="_dot" xOffset="1488" yOffset="1200"/>
+    <component base="_dot" xOffset="1584" yOffset="1200"/>
+    <component base="_dot" xOffset="336" yOffset="1104"/>
+    <component base="_dot" xOffset="816" yOffset="1104"/>
+    <component base="_dot" xOffset="1008" yOffset="1104"/>
+    <component base="_dot" xOffset="1104" yOffset="1104"/>
+    <component base="_dot" xOffset="1296" yOffset="1104"/>
+    <component base="_dot" xOffset="1488" yOffset="1104"/>
+    <component base="_dot" xOffset="1584" yOffset="1104"/>
+    <component base="_dot" xOffset="240" yOffset="1008"/>
+    <component base="_dot" xOffset="336" yOffset="1008"/>
+    <component base="_dot" xOffset="816" yOffset="1008"/>
+    <component base="_dot" xOffset="912" yOffset="1008"/>
+    <component base="_dot" xOffset="1008" yOffset="1008"/>
+    <component base="_dot" xOffset="1104" yOffset="1008"/>
+    <component base="_dot" xOffset="1200" yOffset="1008"/>
+    <component base="_dot" xOffset="1296" yOffset="1008"/>
+    <component base="_dot" xOffset="1488" yOffset="1008"/>
+    <component base="_dot" xOffset="1584" yOffset="1008"/>
+    <component base="_dot" xOffset="240" yOffset="912"/>
+    <component base="_dot" xOffset="816" yOffset="912"/>
+    <component base="_dot" xOffset="1104" yOffset="912"/>
+    <component base="_dot" xOffset="1200" yOffset="912"/>
+    <component base="_dot" xOffset="1488" yOffset="912"/>
+    <component base="_dot" xOffset="240" yOffset="816"/>
+    <component base="_dot" xOffset="336" yOffset="816"/>
+    <component base="_dot" xOffset="720" yOffset="816"/>
+    <component base="_dot" xOffset="816" yOffset="816"/>
+    <component base="_dot" xOffset="912" yOffset="816"/>
+    <component base="_dot" xOffset="1104" yOffset="816"/>
+    <component base="_dot" xOffset="1200" yOffset="816"/>
+    <component base="_dot" xOffset="1296" yOffset="816"/>
+    <component base="_dot" xOffset="1488" yOffset="816"/>
+    <component base="_dot" xOffset="1584" yOffset="816"/>
+  </outline>
+</glyph>

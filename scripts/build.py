@@ -1,7 +1,9 @@
 """Build Observed: write the grids to a UFO, then compile it with fontmake to TrueType and WOFF2.
 
-The text grids in sources/ stay the true sources. The UFO under build/ufo/ is generated on every run and is
-not committed. Builds are byte-reproducible: SOURCE_DATE_EPOCH sets the timestamps, with a fixed default.
+The text grids in sources/ stay the true sources. Every run converts them to a UFO first. Regular's UFO is
+sources/Observed.ufo, which is committed, as Google Fonts asks, and a test checks that it equals a fresh
+conversion. The UFOs of Complete and of Regular without variants are development aids under build/ufo/, never
+committed. Builds are byte-reproducible: SOURCE_DATE_EPOCH sets the timestamps, with a fixed default.
 """
 
 import argparse
@@ -21,7 +23,11 @@ def build(complete=False, with_variants=True):
     os.environ["SOURCE_DATE_EPOCH"] = os.environ.get("SOURCE_DATE_EPOCH") or str(EPOCH)
     name = FONT["family"] + ("-Complete" if complete else f"-{FONT['style']}")
     output = ROOT / "build"
-    ufo = write_ufo(output / "ufo" / f"{name}.ufo", complete, with_variants)
+    if complete or not with_variants:
+        ufo = output / "ufo" / f"{name}.ufo"
+    else:
+        ufo = ROOT / "sources" / f"{FONT['family']}.ufo"
+    ufo = write_ufo(ufo, complete, with_variants)
     ttf = output / f"{name}.ttf"
     # Overlaps and contour direction are kept as drawn: each dot is its own clockwise quadratic contour.
     subprocess.run(

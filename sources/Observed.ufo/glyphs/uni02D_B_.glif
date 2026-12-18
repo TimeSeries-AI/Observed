@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni02DB" format="2">
+  <advance width="576"/>
+  <unicode hex="02DB"/>
+  <outline>
+    <component base="_dot" xOffset="240" yOffset="-48"/>
+    <component base="_dot" xOffset="336" yOffset="-48"/>
+    <component base="_dot" xOffset="144" yOffset="-144"/>
+    <component base="_dot" xOffset="240" yOffset="-144"/>
+    <component base="_dot" xOffset="240" yOffset="-240"/>
+    <component base="_dot" xOffset="336" yOffset="-240"/>
+    <component base="_dot" xOffset="432" yOffset="-240"/>
+  </outline>
+</glyph>

@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0060" format="2">
+  <advance width="576"/>
+  <unicode hex="0060"/>
+  <outline>
+    <component base="_dot" xOffset="48" yOffset="1584"/>
+    <component base="_dot" xOffset="144" yOffset="1584"/>
+    <component base="_dot" xOffset="48" yOffset="1488"/>
+    <component base="_dot" xOffset="144" yOffset="1488"/>
+    <component base="_dot" xOffset="240" yOffset="1488"/>
+    <component base="_dot" xOffset="144" yOffset="1392"/>
+    <component base="_dot" xOffset="240" yOffset="1392"/>
+    <component base="_dot" xOffset="336" yOffset="1392"/>
+    <component base="_dot" xOffset="240" yOffset="1296"/>
+    <component base="_dot" xOffset="336" yOffset="1296"/>
+    <component base="_dot" xOffset="432" yOffset="1296"/>
+  </outline>
+</glyph>

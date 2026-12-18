@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni002D" format="2">
+  <advance width="576"/>
+  <unicode hex="002D"/>
+  <outline>
+    <component base="_dot" xOffset="48" yOffset="624"/>
+    <component base="_dot" xOffset="144" yOffset="624"/>
+    <component base="_dot" xOffset="240" yOffset="624"/>
+    <component base="_dot" xOffset="336" yOffset="624"/>
+    <component base="_dot" xOffset="432" yOffset="624"/>
+  </outline>
+</glyph>

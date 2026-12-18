@@ -520,7 +520,9 @@ def test_figures_are_proportional_with_tabular_forms(builds, style):
 def test_committed_fonts_equal_a_fresh_build(project):
     run(project, "build")
     run(project, "ship")
-    shipped = sorted(p.relative_to(ROOT) for p in (ROOT / "fonts").rglob("*") if p.is_file())
+    # Hidden files, such as the .DS_Store that Finder leaves, are not shipped.
+    shipped = sorted(p.relative_to(ROOT) for p in (ROOT / "fonts").rglob("*")
+                     if p.is_file() and not p.name.startswith("."))
     assert shipped == sorted(Path(f"fonts/{kind}/{font_name(key)}.{ext}") for key in STYLES
                              for kind, ext in (("ttf", "ttf"), ("webfonts", "woff2")))
     for path in shipped:
@@ -581,6 +583,64 @@ def test_google_fonts_tables(builds, style):
         expected = ttProgram.Program()
         expected.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
         assert font["prep"].program.getBytecode() == expected.getBytecode()
+
+
+def test_holes_pass_the_check(project, style):
+    """Every style's committed grids pass holes.py --check, and the check leaves the sources as they are."""
+    sources = snapshot(project / "sources")
+    run(project, "holes", "--style", style, "--check")
+    assert snapshot(project / "sources") == sources
+
+
+def shipped(key):
+    return TTFont(ROOT / f"fonts/ttf/{font_name(key)}.ttf")
+
+
+def test_family_shares_cmap_metrics_and_default_glyphs():
+    fonts = {key: shipped(key) for key in STYLES}
+    regular, bold = fonts["regular"], fonts["bold"]
+    assert regular.getBestCmap() == bold.getBestCmap()
+    for table, fields in (("hhea", ("ascent", "descent", "lineGap")), ("head", ("unitsPerEm",)),
+                          ("OS/2", ("sTypoAscender", "sTypoDescender", "sTypoLineGap", "usWinAscent",
+                                    "usWinDescent", "sCapHeight", "sxHeight"))):
+        for field in fields:
+            assert getattr(regular[table], field) == getattr(bold[table], field), (table, field)
+    # The tabular figures share one advance across the family.
+    tabular = [{font["hmtx"][n][0] for n in font.getGlyphOrder() if n.endswith(".tnum")} for font in fonts.values()]
+    assert len(tabular[0] | tabular[1]) == 1
+    # Alternates with holes exist only where a style's glyph has holes; every other glyph is in both.
+    base = [{n for n in font.getGlyphOrder() if ".v" not in n} for font in fonts.values()]
+    assert base[0] == base[1]
+    for font in fonts.values():
+        font.close()
+
+
+def test_family_names_weights_and_stat():
+    for key, settings in STYLES.items():
+        with shipped(key) as font:
+            names = {n.nameID: n.toUnicode() for n in font["name"].names if n.platformID == 3}
+            assert (names[1], names[2]) == ("Observed", settings["name"]) and 16 not in names and 17 not in names
+            assert font["OS/2"].usWeightClass == {"Regular": 400, "Bold": 700}[settings["name"]]
+            values = [(v.Format, v.AxisIndex, v.Value, names[v.ValueNameID], v.Flags, getattr(v, "LinkedValue", None))
+                      for v in font["STAT"].table.AxisValueArray.AxisValue]
+            # Each static font lists only its own weight: Regular is elidable and linked to Bold.
+            own = {"Regular": (3, 0, 400, "Regular", 2, 700), "Bold": (1, 0, 700, "Bold", 0, None)}
+            assert values == [own[settings["name"]], (1, 1, 0, "Roman", 2, None)]
+
+
+def stem(rows):
+    """The width in dots of the stem that starts in column 0, read on a row that has no hole there."""
+    for row in rows:
+        run_ = len(row) - len(row.lstrip("#"))
+        if run_ and "x" not in row[:run_ + 1]:
+            return run_
+
+
+def test_regular_stems_are_two_dots_and_bold_four(style):
+    rows = read_glyph("H").rows
+    expected_stem = {"regular": 2, "bold": 4}[style]
+    assert stem(rows[CAP_TOP:CAP_TOP + 3]) == expected_stem
+    assert stem([row[::-1].lstrip(".") for row in rows[CAP_TOP:CAP_TOP + 3]]) == expected_stem
 
 
 def span(char):
@@ -647,11 +707,12 @@ def test_draft_study_options_write_elsewhere(project):
     from observed import reference
 
     sources = snapshot(project / "sources")
-    run(project, "draft", "--weight", "520", "--out", "study/grids", "--chars", "Ho", "--widen")
+    # A weight that no style uses, so the study cannot match the default style's drafts.
+    run(project, "draft", "--weight", "670", "--out", "study/grids", "--chars", "Ho", "--widen")
     assert snapshot(project / "sources") == sources
     written = sorted(p.name for p in (project / "study/grids").iterdir())
     assert written == ["uni0048.txt", "uni006F.txt"]
-    font = reference(520)
+    font = reference(670)
     for char in "Ho":
         text = (project / f"study/grids/{glyph_name(char)}.txt").read_text(encoding="utf-8")
         rows = text.partition("\n\n")[2].splitlines()

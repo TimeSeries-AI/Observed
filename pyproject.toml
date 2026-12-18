@@ -1,6 +1,6 @@
 [project]
 name = "observed"
-version = "0.300"
+version = "0.400"
 requires-python = ">=3.11"
 dependencies = ["fonttools", "brotli", "pytest"]
 

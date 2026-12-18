@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>ascender</key>
+    <integer>2016</integer>
+    <key>capHeight</key>
+    <integer>1440</integer>
+    <key>copyright</key>
+    <string>Copyright 2026 The Observed Project Authors (https://github.com/TimeSeries-AI/Observed). Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)</string>
+    <key>descender</key>
+    <integer>-576</integer>
+    <key>familyName</key>
+    <string>Observed</string>
+    <key>openTypeHeadCreated</key>
+    <string>2026/12/17 00:00:00</string>
+    <key>openTypeHheaAscender</key>
+    <integer>2016</integer>
+    <key>openTypeHheaDescender</key>
+    <integer>-576</integer>
+    <key>openTypeHheaLineGap</key>
+    <integer>0</integer>
+    <key>openTypeNameDesigner</key>
+    <string>Time-Series.AI</string>
+    <key>openTypeNameLicense</key>
+    <string>This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org</string>
+    <key>openTypeNameLicenseURL</key>
+    <string>https://openfontlicense.org</string>
+    <key>openTypeNameManufacturer</key>
+    <string>Time-Series.AI</string>
+    <key>openTypeNameUniqueID</key>
+    <string>0.400;TSAI;Observed-Regular</string>
+    <key>openTypeNameVersion</key>
+    <string>Version 0.400</string>
+    <key>openTypeOS2Selection</key>
+    <array>
+      <integer>7</integer>
+      <integer>8</integer>
+    </array>
+    <key>openTypeOS2Type</key>
+    <array/>
+    <key>openTypeOS2TypoAscender</key>
+    <integer>2016</integer>
+    <key>openTypeOS2TypoDescender</key>
+    <integer>-576</integer>
+    <key>openTypeOS2TypoLineGap</key>
+    <integer>0</integer>
+    <key>openTypeOS2VendorID</key>
+    <string>TSAI</string>
+    <key>openTypeOS2WeightClass</key>
+    <integer>400</integer>
+    <key>openTypeOS2WinAscent</key>
+    <integer>2016</integer>
+    <key>openTypeOS2WinDescent</key>
+    <integer>576</integer>
+    <key>postscriptFontName</key>
+    <string>Observed-Regular</string>
+    <key>postscriptUnderlinePosition</key>
+    <integer>-50</integer>
+    <key>postscriptUnderlineThickness</key>
+    <integer>156</integer>
+    <key>styleMapFamilyName</key>
+    <string>Observed</string>
+    <key>styleMapStyleName</key>
+    <string>regular</string>
+    <key>styleName</key>
+    <string>Regular</string>
+    <key>unitsPerEm</key>
+    <integer>2048</integer>
+    <key>versionMajor</key>
+    <integer>0</integer>
+    <key>versionMinor</key>
+    <integer>400</integer>
+    <key>xHeight</key>
+    <integer>1080</integer>
+  </dict>
+</plist>

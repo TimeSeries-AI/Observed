@@ -237,7 +237,7 @@ def test_reproducible_font_and_cell_placement(project, style, complete):
             assert (os2.usWinAscent, os2.usWinDescent) == (top, bottom)
             assert top - os2.sCapHeight == bottom and os2.fsSelection & (1 << 7) and os2.fsType == 0
             assert font["head"].yMax <= top and -font["head"].yMin <= bottom
-            assert round(font["head"].fontRevision, 3) == 0.3
+            assert round(font["head"].fontRevision, 3) == 0.4
             get_name = font["name"].getDebugName
             assert get_name(0) == ". ".join((ROOT / "OFL.txt").read_text(encoding="utf-8").splitlines()[:2])
             assert get_name(1) == ("Observed Complete" if complete else "Observed")
@@ -247,7 +247,7 @@ def test_reproducible_font_and_cell_placement(project, style, complete):
             assert os2.usWeightClass == settings["weight_class"]
             assert bool(os2.fsSelection & (1 << 5)) == bold and bool(os2.fsSelection & (1 << 6)) == (not bold)
             assert font["head"].macStyle & 1 == bold
-            assert get_name(5) == "Version 0.300" and get_name(8) == get_name(9) == "Time-Series.AI"
+            assert get_name(5) == "Version 0.400" and get_name(8) == get_name(9) == "Time-Series.AI"
             assert get_name(13) == ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
                                     "This license is available with a FAQ at: https://openfontlicense.org")
             assert get_name(14) == "https://openfontlicense.org"

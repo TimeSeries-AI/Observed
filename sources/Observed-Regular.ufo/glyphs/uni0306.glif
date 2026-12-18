@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0306" format="2">
+  <unicode hex="0306"/>
+  <anchor x="-48" y="1296" name="_top"/>
+  <outline>
+    <component base="_dot" xOffset="-240" yOffset="1392"/>
+    <component base="_dot" xOffset="-144" yOffset="1392"/>
+    <component base="_dot" xOffset="144" yOffset="1392"/>
+    <component base="_dot" xOffset="240" yOffset="1392"/>
+    <component base="_dot" xOffset="-144" yOffset="1296"/>
+    <component base="_dot" xOffset="-48" yOffset="1296"/>
+    <component base="_dot" xOffset="48" yOffset="1296"/>
+    <component base="_dot" xOffset="144" yOffset="1296"/>
+  </outline>
+</glyph>

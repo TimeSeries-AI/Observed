@@ -29,9 +29,9 @@
     <key>openTypeNameManufacturer</key>
     <string>Time-Series.AI</string>
     <key>openTypeNameUniqueID</key>
-    <string>0.300;TSAI;Observed-Bold</string>
+    <string>0.400;TSAI;Observed-Bold</string>
     <key>openTypeNameVersion</key>
-    <string>Version 0.300</string>
+    <string>Version 0.400</string>
     <key>openTypeOS2Selection</key>
     <array>
       <integer>7</integer>
@@ -70,7 +70,7 @@
     <key>versionMajor</key>
     <integer>0</integer>
     <key>versionMinor</key>
-    <integer>300</integer>
+    <integer>400</integer>
     <key>xHeight</key>
     <integer>1080</integer>
   </dict>

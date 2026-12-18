@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0326" format="2">
+  <unicode hex="0326"/>
+  <anchor x="-48" y="48" name="_bottom"/>
+  <outline>
+    <component base="_dot" xOffset="-48" yOffset="-144"/>
+    <component base="_dot" xOffset="48" yOffset="-144"/>
+    <component base="_dot" xOffset="-48" yOffset="-240"/>
+    <component base="_dot" xOffset="48" yOffset="-240"/>
+    <component base="_dot" xOffset="-144" yOffset="-336"/>
+    <component base="_dot" xOffset="-48" yOffset="-336"/>
+  </outline>
+</glyph>

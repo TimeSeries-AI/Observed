@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni00B0.v1" format="2">
+  <advance width="768"/>
+  <outline>
+    <component base="_dot" xOffset="240" yOffset="1392"/>
+    <component base="_dot" xOffset="336" yOffset="1392"/>
+    <component base="_dot" xOffset="432" yOffset="1392"/>
+    <component base="_dot" xOffset="144" yOffset="1296"/>
+    <component base="_dot" xOffset="336" yOffset="1296"/>
+    <component base="_dot" xOffset="432" yOffset="1296"/>
+    <component base="_dot" xOffset="528" yOffset="1296"/>
+    <component base="_dot" xOffset="48" yOffset="1200"/>
+    <component base="_dot" xOffset="144" yOffset="1200"/>
+    <component base="_dot" xOffset="624" yOffset="1200"/>
+    <component base="_dot" xOffset="48" yOffset="1104"/>
+    <component base="_dot" xOffset="144" yOffset="1104"/>
+    <component base="_dot" xOffset="528" yOffset="1104"/>
+    <component base="_dot" xOffset="624" yOffset="1104"/>
+    <component base="_dot" xOffset="48" yOffset="1008"/>
+    <component base="_dot" xOffset="528" yOffset="1008"/>
+    <component base="_dot" xOffset="624" yOffset="1008"/>
+    <component base="_dot" xOffset="144" yOffset="912"/>
+    <component base="_dot" xOffset="240" yOffset="912"/>
+    <component base="_dot" xOffset="336" yOffset="912"/>
+    <component base="_dot" xOffset="528" yOffset="912"/>
+    <component base="_dot" xOffset="240" yOffset="816"/>
+    <component base="_dot" xOffset="336" yOffset="816"/>
+    <component base="_dot" xOffset="432" yOffset="816"/>
+  </outline>
+</glyph>

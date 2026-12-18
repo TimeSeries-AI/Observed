@@ -546,3 +546,42 @@ def test_google_fonts_tables(builds):
         expected = ttProgram.Program()
         expected.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
         assert font["prep"].program.getBytecode() == expected.getBytecode()
+
+
+def span(char):
+    """The first and last inked rows of a character's own grid, as 0-based row indices."""
+    rows = sorted(y for _, y in ink(read_glyph(char).rows))
+    return rows[0], rows[-1]
+
+
+# Capitals that leave the cap height by design, with the rows they span.
+CAP_EXCEPTIONS = {
+    "Q": (CAP_TOP, BASELINE + 4),      # the tail hangs below the baseline
+    "Ø": (CAP_TOP - 1, BASELINE + 1),  # the slash runs one row past the bowl at both ends
+}
+# Lowercase letters with a round top reach the overshoot nub on the X_TOP row; flat tops start one row lower. m, n
+# and r count as round, because their arches carry the nub. The depth of a descender is left to its own grid.
+ROUND = "acemnopqrsæœ"
+FLAT = "uvwxyzıȷ"
+DESCENDERS = "pqyȷ"
+
+
+def test_letters_and_figures_keep_their_rows():
+    capitals = [c for c in GRIDS if unicodedata.category(c) == "Lu"]
+    assert len(capitals) > 26
+    for char in capitals:
+        assert span(char) == CAP_EXCEPTIONS.get(char, (CAP_TOP, BASELINE)), char
+    for char in "0123456789":
+        assert span(char) == (CAP_TOP, BASELINE), char
+    for chars, top in ((ROUND, X_TOP), (FLAT, X_TOP + 1)):
+        for char in chars:
+            first, last = span(char)
+            assert first == top, char
+            assert char in DESCENDERS or last == BASELINE, char
+
+
+def test_math_operators_share_a_centre():
+    """The operators centre on the middle row of the cap height; one of even height sits half a row off it."""
+    middle = (CAP_TOP + BASELINE) / 2
+    for char in "+<=>~×÷−":
+        assert abs(sum(span(char)) / 2 - middle) <= 0.5, char

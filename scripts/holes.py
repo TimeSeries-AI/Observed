@@ -3,9 +3,9 @@
 A hole is an occupied cell (`#` or `x`) drawn as missing. In every glyph:
 
 - a hole sits inside a stroke: at least three of its four orthogonal neighbours are occupied;
-- it never sits on a tip (the last two cells of a stroke), at a junction (where a stroke at least five
-  cells long crosses or meets another such stroke, plus the ring of cells around it), or on a separate
-  mark of fewer than 24 dots, such as a tittle, a period, a comma or a quote mark;
+- it never sits on a tip (the last cell of a stroke), at a junction (a cell whose runs across and down
+  are both longer than four cells), or on a separate mark of fewer than 24 dots, such as a tittle, a
+  period, a comma or a quote mark;
 - two holes are never adjacent, even diagonally;
 - two holes in a row along the same stroke never sit on the same side of it.
 

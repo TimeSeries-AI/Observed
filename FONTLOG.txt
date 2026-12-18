@@ -10,6 +10,9 @@ Changelog
            every dot a component of one unexported _dot glyph; the fonts are unchanged by this. Put D,
            Ð, Đ and 5 on the cap rows 7-21 and started æ and œ on row 10 like a, e and o. Added tests
            for the rows of letters, figures and math operators.
+2026-12-18 Observed Regular 0.300 (unreleased). Ended j and ȷ on row 25 like g, p, q and y, one
+           row shorter in the stem; ĵ, which shapes as ȷ with a combining circumflex, follows. Added
+           a test for the descender row.
 2026-12-17 Observed Regular 0.300 (unreleased). Prepared for Google Fonts. Built through a UFO with
            fontmake. Extended coverage from 104 characters to Google Fonts Latin Core (319), with accented
            letters composed from base and mark grids by anchor rules, a GPOS mark feature for combining

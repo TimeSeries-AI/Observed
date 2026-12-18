@@ -578,6 +578,8 @@ def test_letters_and_figures_keep_their_rows():
             first, last = span(char)
             assert first == top, char
             assert char in DESCENDERS or last == BASELINE, char
+    for char in "gj" + DESCENDERS:  # Descenders end on row 25, four rows below the baseline
+        assert span(char)[1] == BASELINE + 4, char
 
 
 def test_math_operators_share_a_centre():

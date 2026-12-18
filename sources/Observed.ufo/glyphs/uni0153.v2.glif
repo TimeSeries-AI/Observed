@@ -5,6 +5,8 @@
   <anchor x="816" y="48" name="bottom"/>
   <anchor x="1392" y="48" name="ogonek"/>
   <outline>
+    <component base="_dot" xOffset="528" yOffset="1104"/>
+    <component base="_dot" xOffset="1200" yOffset="1104"/>
     <component base="_dot" xOffset="240" yOffset="1008"/>
     <component base="_dot" xOffset="336" yOffset="1008"/>
     <component base="_dot" xOffset="432" yOffset="1008"/>

@@ -15,7 +15,8 @@ Run this script to fill the base grids up to the target level; `--check` only re
 import argparse
 import random
 
-from observed import CONFIG, GLYPHS, glyph_name, grid_chars, read_glyph
+import observed
+from observed import CONFIG, glyph_name, grid_chars, read_glyph
 
 HOLES = CONFIG["holes"]
 ORTHOGONAL = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -227,10 +228,16 @@ def variants(char, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="only report grids that break the rules")
+    parser.add_argument("--glyphs", help="work on the grids in this folder instead of sources/glyphs/; "
+                        "characters without a grid there are skipped")
     args = parser.parse_args()
+    chars = grid_chars()
+    if args.glyphs:
+        observed.use_glyphs(args.glyphs)
+        chars = [c for c in grid_chars() if (observed.GLYPHS / f"{glyph_name(c)}.txt").exists()]
     total = missing = 0
     problems = []
-    for char in grid_chars():
+    for char in chars:
         glyph = read_glyph(char)
         shape = Shape(glyph.rows)
         current = holes_of(glyph.rows)
@@ -246,7 +253,7 @@ def main():
                     kept.add(cell)
             holes = shape.place(seed(char), keep=kept)
             if holes != current:
-                path = GLYPHS / f"{glyph_name(char)}.txt"
+                path = observed.GLYPHS / f"{glyph_name(char)}.txt"
                 head, _, _ = path.read_text(encoding="utf-8").partition("\n\n")
                 path.write_text(head + "\n\n" + "\n".join(shape.draw(holes)) + "\n", encoding="utf-8")
         total += len(shape.cells)

@@ -40,13 +40,21 @@ class Glyph:
     rsb: int = 0  # Extra empty cells after the trailing column
 
 
-def reference():
+def reference(weight=None):
+    """The pinned Schibsted Grotesk reference, instanced at `weight` (the configured weight by default)."""
     path = SOURCES / "reference" / FONT["source"]
     pin = path.with_name("SchibstedGrotesk.sha256").read_text().strip()
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != pin:
         raise ValueError(f"{path}: SHA-256 mismatch")
-    return instantiateVariableFont(TTFont(BytesIO(data)), {"wght": FONT["weight"]}, inplace=True)
+    return instantiateVariableFont(TTFont(BytesIO(data)), {"wght": weight or FONT["weight"]}, inplace=True)
+
+
+def use_glyphs(path):
+    """Read and write grids in `path` instead of sources/glyphs/, for studies outside the shipped font."""
+    global GLYPHS
+    GLYPHS = Path(path).resolve()
+    return GLYPHS
 
 
 def glyph_name(char):
@@ -172,3 +180,12 @@ def composition(char):
 def grid_chars():
     """The characters drawn from a grid of their own, marks included."""
     return [c for c in CHARS if composition(c) is None and c not in SPACING and c not in COPIES]
+
+
+def available(char):
+    """Whether the grid folder can draw `char`: from its own grid, or from the grids it is composed or copied from."""
+    if char in COPIES:
+        return available(COPIES[char])
+    found = composition(char)
+    needed = [SPACING[char]] if char in SPACING else [found[0], *found[1]] if found else [char]
+    return all((GLYPHS / f"{glyph_name(c)}.txt").exists() for c in needed)

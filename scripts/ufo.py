@@ -22,7 +22,7 @@ import ufoLib2
 from compose import BASELINE, base_anchor, compose, kind, mark_anchor
 from holes import Shape, holes_of, variants
 from observed import (CARRIERS, CHARS, CONFIG, COPIES, DOTLESS, FIGURES, FONT, GRID, MARKS_ABOVE, ROOT, SOFT_DOTTED,
-                      SPACING, composition, glyph_name, read_glyph, read_kerning, reference)
+                      SPACING, available, composition, glyph_name, read_glyph, read_kerning, reference)
 
 GRID_VARIANTS = CONFIG["holes"]["variants"]
 
@@ -93,6 +93,8 @@ def kerning(pitch, order):
         # Tabular figures keep their fixed advance, so they are never kerned.
         members[name] = [g for c in [*chars, *composed] for g in order
                          if g.split(".")[0] == glyph_name(c) and not g.endswith(".tnum")]
+    # A font drawn from part of the character set (a study) leaves out the pairs it has no glyphs for.
+    pairs = [(left, right, cells) for left, right, cells in pairs if members[left] and members[right]]
     used = sorted({name for left, right, _ in pairs for name in (left, right)})
     lines = [f"{name} = [{' '.join(members[name])}];" for name in used]
     lines.append("feature kern {")
@@ -126,12 +128,16 @@ def alternates(order):
 def tabular(pairs):
     """Feature code that swaps each figure, and each of its variants, for its tabular form."""
     lines = [f"    sub {name} by {tnum};" for name, tnum in pairs]
+    if not lines:  # a study font drawn without figures
+        return ""
     return "feature tnum {\n" + "\n".join(lines) + "\n} tnum;\n"
 
 
 def dotless(order):
     """Feature code that drops the dot of i, j and į before a combining mark above, as in i and U+0301."""
     above = [glyph_name(m) for m in MARKS_ABOVE]
+    if any(name not in order for name in above):
+        return ""
     dotted = " ".join([*(glyph_name(c) for c in DOTLESS), *(glyph_name(c) for c in SOFT_DOTTED)])
     plain = " ".join([*(glyph_name(c) for c in DOTLESS.values()), *(f"{glyph_name(c)}.dotless" for c in SOFT_DOTTED)])
     return ("lookup soft_dotted {\n"
@@ -139,8 +145,12 @@ def dotless(order):
             "} soft_dotted;\nfeature ccmp {\n    lookup soft_dotted;\n} ccmp;\n")
 
 
-def write_ufo(path, complete=False, with_variants=True):
-    """Write the UFO for Regular, or for Complete, and return its path."""
+def write_ufo(path, complete=False, with_variants=True, family=None, style=None, weight_class=400):
+    """Write the UFO for Regular, or for Complete, and return its path.
+
+    `family`, `style` and `weight_class` rename a study font drawn from another grid folder (see
+    observed.use_glyphs); such a font holds only the characters its grids can draw.
+    """
     source = reference()
     os2, post = source["OS/2"], source["post"]
     pitch = os2.sCapHeight / GRID["cap_rows"]
@@ -186,7 +196,7 @@ def write_ufo(path, complete=False, with_variants=True):
             (pen.lineTo if i else pen.moveTo)(point)
         pen.closePath()
 
-    for char in sorted(CHARS):
+    for char in sorted(c for c in CHARS if available(c)):
         name = glyph_name(char)
         order.append(name)
         if char in COPIES:
@@ -246,8 +256,8 @@ def write_ufo(path, complete=False, with_variants=True):
     # The default figures are proportional, each with its own advance. The tabular figures (tnum) share the advance
     # of the widest figure, in whole cells, with each figure's dots centred in it (rounded to the left), so that a
     # variant keeps its tabular width too.
-    digits = {char: read_glyph(char) for char in FIGURES}
-    columns = max(g.lsb + len(g.rows[0]) + g.rsb for g in digits.values())
+    digits = {char: read_glyph(char) for char in FIGURES if available(char)}
+    columns = max((g.lsb + len(g.rows[0]) + g.rsb for g in digits.values()), default=0)
     pairs = []
     for char, glyph in digits.items():
         name = glyph_name(char)
@@ -273,9 +283,10 @@ def write_ufo(path, complete=False, with_variants=True):
     ufo.lib["public.postscriptNames"] = {name: "space" if name == "uni0020" else name for name in order}
     ufo.lib["public.openTypeMeta"] = {"dlng": ["Latn"], "slng": ["Latn"]}
 
-    family = FONT["family"] + (" Complete" if complete else "")
-    style = FONT["style"]
-    ps_name = FONT["family"] + ("-Complete" if complete else f"-{style}")
+    base_family = family or FONT["family"]
+    family = base_family + (" Complete" if complete else "")
+    style = style or FONT["style"]
+    ps_name = base_family.replace(" ", "") + ("-Complete" if complete else f"-{style}")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     # MAJOR.MINOR, with the minor part read as three digits: 0.1 is 0.100 and 0.300 is 0.300.
     major, minor = version.split(".")[:2]
@@ -290,8 +301,11 @@ def write_ufo(path, complete=False, with_variants=True):
     info = ufo.info
     info.familyName = family
     info.styleName = style
-    info.styleMapFamilyName = family
-    info.styleMapStyleName = style.lower()
+    # Only Regular and Bold link in the style map; another weight, such as SemiBold, is the Regular of its own
+    # style-map family.
+    linked = style in ("Regular", "Bold")
+    info.styleMapFamilyName = family if linked else f"{family} {style}"
+    info.styleMapStyleName = style.lower() if linked else "regular"
     info.versionMajor = int(major)
     info.versionMinor = int(minor)
     # Name ID 0 is one line, so the two copyright lines of OFL.txt are joined.
@@ -313,7 +327,7 @@ def write_ufo(path, complete=False, with_variants=True):
     info.openTypeNameVersion = f"Version {version}"
     info.openTypeOS2VendorID = "TSAI"
     info.openTypeOS2Type = []
-    info.openTypeOS2WeightClass = 400
+    info.openTypeOS2WeightClass = weight_class
     info.openTypeOS2TypoAscender = ascender
     info.openTypeOS2TypoDescender = descender
     info.openTypeOS2TypoLineGap = 0

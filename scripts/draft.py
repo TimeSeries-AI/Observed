@@ -6,7 +6,8 @@ import random
 
 from fontTools.pens.pointInsidePen import PointInsidePen
 
-from observed import CONFIG, GLYPHS, GRID, glyph_name, grid_chars, header, reference
+import observed
+from observed import CONFIG, GRID, glyph_name, grid_chars, header, reference
 
 MISSING = CONFIG["missing"]
 SAMPLES = ((0, 0), (-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25))
@@ -71,13 +72,19 @@ def mask(rows, char):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="also regenerate existing drafts")
+    parser.add_argument("--weight", type=float, help="sample the reference at this wght (default: config.toml)")
+    parser.add_argument("--out", help="write the grids to this folder instead of sources/glyphs/")
+    parser.add_argument("--chars", help="draft only these characters")
     args = parser.parse_args()
-    font = reference()
-    GLYPHS.mkdir(exist_ok=True)
+    font = reference(args.weight)
+    glyphs = observed.use_glyphs(args.out) if args.out else observed.GLYPHS
+    glyphs.mkdir(parents=bool(args.out), exist_ok=True)
     written = 0
     chars = grid_chars()
+    if args.chars:
+        chars = [c for c in chars if c in args.chars]
     for char in chars:
-        path = GLYPHS / f"{glyph_name(char)}.txt"
+        path = glyphs / f"{glyph_name(char)}.txt"
         draft_header = header(char) + "status: draft\n\n"
         if path.exists() and (not args.force or not path.read_text(encoding="utf-8").startswith(draft_header)):
             continue

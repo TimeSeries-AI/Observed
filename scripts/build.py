@@ -10,24 +10,32 @@ import argparse
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import ttProgram
 
+import observed
 from observed import FONT, ROOT
 from ufo import EPOCH, write_ufo
 
 
-def build(complete=False, with_variants=True):
+def build(complete=False, with_variants=True, family=None, style=None, weight_class=400, output=None):
+    """Build Regular or Complete into build/. A study passes its own names and output folder (see --glyphs)."""
     os.environ["SOURCE_DATE_EPOCH"] = os.environ.get("SOURCE_DATE_EPOCH") or str(EPOCH)
-    name = FONT["family"] + ("-Complete" if complete else f"-{FONT['style']}")
-    output = ROOT / "build"
-    if complete or not with_variants:
+    style = style or FONT["style"]
+    name = (family or FONT["family"]).replace(" ", "") + ("-Complete" if complete else f"-{style}")
+    if output:
+        output = Path(output)
         ufo = output / "ufo" / f"{name}.ufo"
     else:
-        ufo = ROOT / "sources" / f"{FONT['family']}.ufo"
-    ufo = write_ufo(ufo, complete, with_variants)
+        output = ROOT / "build"
+        if complete or not with_variants:
+            ufo = output / "ufo" / f"{name}.ufo"
+        else:
+            ufo = ROOT / "sources" / f"{FONT['family']}.ufo"
+    ufo = write_ufo(ufo, complete, with_variants, family, style, weight_class)
     ttf = output / f"{name}.ttf"
     # Overlaps and contour direction are kept as drawn: each dot is its own clockwise quadratic contour.
     subprocess.run(
@@ -38,7 +46,8 @@ def build(complete=False, with_variants=True):
     with TTFont(ttf) as font:
         # A STAT table places the single static style on the weight and italic axes, as Google Fonts expects.
         buildStatTable(font, [
-            {"tag": "wght", "name": "Weight", "values": [{"value": 400, "name": "Regular", "flags": 0x2}]},
+            {"tag": "wght", "name": "Weight",
+             "values": [{"value": weight_class, "name": style, "flags": 0x2 if style == "Regular" else 0}]},
             {"tag": "ital", "name": "Italic", "values": [{"value": 0, "name": "Roman", "flags": 0x2}]},
         ], elidedFallbackName=2)
         # The font ships unhinted: hinting moved the dots off their even grid under FreeType and changed nothing
@@ -61,8 +70,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--complete", action="store_true", help="restore x cells for legibility tests")
     parser.add_argument("--no-variants", action="store_true", help="leave out the generated variants and calt")
+    parser.add_argument("--glyphs", help="build a study font from the grids in this folder, not sources/glyphs/")
+    parser.add_argument("--family", help="family name of a study font")
+    parser.add_argument("--style", help="style name of a study font, such as SemiBold")
+    parser.add_argument("--weight-class", type=int, default=400, help="usWeightClass of a study font")
+    parser.add_argument("--output", help="write the study font and its UFO to this folder instead of build/")
     args = parser.parse_args()
+    if args.glyphs:
+        observed.use_glyphs(args.glyphs)
     try:
-        build(args.complete, not args.no_variants)
+        build(args.complete, not args.no_variants, args.family, args.style, args.weight_class, args.output)
     except subprocess.CalledProcessError as error:
         sys.exit(error.stderr)

@@ -587,3 +587,48 @@ def test_math_operators_share_a_centre():
     middle = (CAP_TOP + BASELINE) / 2
     for char in "+<=>~×÷−":
         assert abs(sum(span(char)) / 2 - middle) <= 0.5, char
+
+
+def snapshot(directory):
+    return {p.relative_to(directory): p.read_bytes() for p in sorted(directory.rglob("*")) if p.is_file()}
+
+
+def test_draft_study_options_write_elsewhere(project):
+    from draft import mask, sample
+    from observed import reference
+
+    sources = snapshot(project / "sources")
+    run(project, "draft", "--weight", "520", "--out", "study/grids", "--chars", "Ho")
+    assert snapshot(project / "sources") == sources
+    written = sorted(p.name for p in (project / "study/grids").iterdir())
+    assert written == ["uni0048.txt", "uni006F.txt"]
+    font = reference(520)
+    for char in "Ho":
+        text = (project / f"study/grids/{glyph_name(char)}.txt").read_text(encoding="utf-8")
+        rows = text.partition("\n\n")[2].splitlines()
+        assert [r.replace("x", "#") for r in rows] != sample(reference(), char)
+        assert rows == mask(sample(font, char), char)
+
+
+def test_holes_and_build_study_fonts_from_another_folder(project):
+    study = project / "study"
+    study.mkdir()
+    for char in " Hnoa":
+        source = project / f"sources/glyphs/{glyph_name(char)}.txt"
+        (study / source.name).write_text(source.read_text(encoding="utf-8").replace("x", "#"), encoding="utf-8")
+    sources = snapshot(project / "sources")
+    run(project, "holes", "--glyphs", "study")
+    run(project, "holes", "--glyphs", "study", "--check")
+    assert "x" in (study / "uni006E.txt").read_text(encoding="utf-8")
+    run(project, "build", "--glyphs", "study", "--family", "Observed Study", "--style", "SemiBold",
+        "--weight-class", "600", "--output", "out")
+    assert snapshot(project / "sources") == sources
+    assert not (project / "build").exists()
+    with TTFont(project / "out/ObservedStudy-SemiBold.ttf") as font:
+        names = {n.nameID: n.toUnicode() for n in font["name"].names if n.platformID == 3}
+        assert (names[1], names[2], names[16], names[17]) == (
+            "Observed Study SemiBold", "Regular", "Observed Study", "SemiBold")
+        assert font["OS/2"].usWeightClass == 600
+        # Only what the folder can draw, with the no-break space copied from the space.
+        assert set(font.getBestCmap()) == {ord(c) for c in " Hnoa\u00a0"}
+        assert font["STAT"].table.AxisValueArray.AxisValue[0].Value == 600

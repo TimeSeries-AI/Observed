@@ -2,18 +2,28 @@
 <glyph name="uni1E85" format="2">
   <advance width="2016"/>
   <unicode hex="1E85"/>
-  <anchor x="912" y="1584" name="top"/>
+  <anchor x="912" y="1680" name="top"/>
   <anchor x="912" y="48" name="bottom"/>
   <anchor x="1488" y="48" name="ogonek"/>
   <outline>
+    <component base="_dot" xOffset="624" yOffset="1488"/>
+    <component base="_dot" xOffset="720" yOffset="1488"/>
+    <component base="_dot" xOffset="816" yOffset="1488"/>
+    <component base="_dot" xOffset="1104" yOffset="1488"/>
+    <component base="_dot" xOffset="1200" yOffset="1488"/>
+    <component base="_dot" xOffset="1296" yOffset="1488"/>
+    <component base="_dot" xOffset="624" yOffset="1392"/>
     <component base="_dot" xOffset="720" yOffset="1392"/>
     <component base="_dot" xOffset="816" yOffset="1392"/>
     <component base="_dot" xOffset="1104" yOffset="1392"/>
     <component base="_dot" xOffset="1200" yOffset="1392"/>
+    <component base="_dot" xOffset="1296" yOffset="1392"/>
+    <component base="_dot" xOffset="624" yOffset="1296"/>
     <component base="_dot" xOffset="720" yOffset="1296"/>
     <component base="_dot" xOffset="816" yOffset="1296"/>
     <component base="_dot" xOffset="1104" yOffset="1296"/>
     <component base="_dot" xOffset="1200" yOffset="1296"/>
+    <component base="_dot" xOffset="1296" yOffset="1296"/>
     <component base="_dot" xOffset="48" yOffset="1008"/>
     <component base="_dot" xOffset="144" yOffset="1008"/>
     <component base="_dot" xOffset="240" yOffset="1008"/>

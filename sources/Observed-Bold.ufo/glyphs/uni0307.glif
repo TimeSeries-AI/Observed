@@ -3,8 +3,16 @@
   <unicode hex="0307"/>
   <anchor x="-48" y="1296" name="_top"/>
   <outline>
+    <component base="_dot" xOffset="-48" yOffset="1584"/>
+    <component base="_dot" xOffset="48" yOffset="1584"/>
+    <component base="_dot" xOffset="-144" yOffset="1488"/>
+    <component base="_dot" xOffset="-48" yOffset="1488"/>
+    <component base="_dot" xOffset="48" yOffset="1488"/>
+    <component base="_dot" xOffset="144" yOffset="1488"/>
+    <component base="_dot" xOffset="-144" yOffset="1392"/>
     <component base="_dot" xOffset="-48" yOffset="1392"/>
     <component base="_dot" xOffset="48" yOffset="1392"/>
+    <component base="_dot" xOffset="144" yOffset="1392"/>
     <component base="_dot" xOffset="-48" yOffset="1296"/>
     <component base="_dot" xOffset="48" yOffset="1296"/>
   </outline>

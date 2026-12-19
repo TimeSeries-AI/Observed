@@ -2,12 +2,20 @@
 <glyph name="uni0130" format="2">
   <advance width="1056"/>
   <unicode hex="0130"/>
-  <anchor x="432" y="1872" name="top"/>
+  <anchor x="432" y="2064" name="top"/>
   <anchor x="432" y="48" name="bottom"/>
   <anchor x="816" y="48" name="ogonek"/>
   <outline>
+    <component base="_dot" xOffset="432" yOffset="1872"/>
+    <component base="_dot" xOffset="528" yOffset="1872"/>
+    <component base="_dot" xOffset="336" yOffset="1776"/>
+    <component base="_dot" xOffset="432" yOffset="1776"/>
+    <component base="_dot" xOffset="528" yOffset="1776"/>
+    <component base="_dot" xOffset="624" yOffset="1776"/>
+    <component base="_dot" xOffset="336" yOffset="1680"/>
     <component base="_dot" xOffset="432" yOffset="1680"/>
     <component base="_dot" xOffset="528" yOffset="1680"/>
+    <component base="_dot" xOffset="624" yOffset="1680"/>
     <component base="_dot" xOffset="432" yOffset="1584"/>
     <component base="_dot" xOffset="528" yOffset="1584"/>
     <component base="_dot" xOffset="144" yOffset="1392"/>

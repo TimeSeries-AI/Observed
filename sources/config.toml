@@ -12,6 +12,7 @@ name = "Regular"
 weight = 520
 widen = true
 weight_class = 400
+space_columns = 4     # wider than [grid]: Regular's lighter words need the extra cell between them
 
 [styles.bold]
 name = "Bold"
@@ -25,7 +26,7 @@ rows = 27
 baseline_row = 21  # Baseline is the bottom edge of this row, counting from 1 at the top.
 radius = 0.48       # Fraction of the pitch; at 0.48 a headline inks like body text without platform emboldening
 trailing_columns = 1
-space_columns = 3
+space_columns = 3   # The word space in cells; a style may set its own
 tittle_gap = 1
 x_rows = 12         # Rows from the baseline up to the top of the round lowercase letters (row 10)
 mark_gap = 1        # Clear rows between a mark above and its letter

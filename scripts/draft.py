@@ -8,7 +8,7 @@ from fontTools.pens.pointInsidePen import PointInsidePen
 
 import observed
 from holes import AXES, components, runs
-from observed import CONFIG, GRID, glyph_name, grid_chars, header, reference
+from observed import CONFIG, GRID, glyph_name, grid_chars, header, reference, space_columns
 
 MISSING = CONFIG["missing"]
 SAMPLES = ((0, 0), (-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25))
@@ -18,7 +18,7 @@ NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 def sample(font, char):
     """Return the complete grid before any samples are withheld."""
     if char == " ":
-        return ["." * GRID["space_columns"]] * GRID["rows"]
+        return ["." * space_columns()] * GRID["rows"]
     pitch = font["OS/2"].sCapHeight / GRID["cap_rows"]
     glyphs = font.getGlyphSet()
     name = font.getBestCmap()[ord(char)]

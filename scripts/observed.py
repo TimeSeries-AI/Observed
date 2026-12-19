@@ -52,8 +52,13 @@ def use_style(key):
 
 
 def style():
-    """The settings of the current style: name, weight, widen and weight_class."""
+    """The settings of the current style: name, weight, widen, weight_class and optional space_columns."""
     return STYLES[STYLE]
+
+
+def space_columns():
+    """The width of the current style's word space in cells: its own `space_columns`, or the [grid] default."""
+    return style().get("space_columns", GRID["space_columns"])
 
 
 def reference(weight=None):
@@ -122,7 +127,7 @@ def read_glyph(char):
     if set("".join(rows)) - set(".#x"):
         raise ValueError(f"{path}: expected only #, . and x")
     if char == " ":
-        if set(rows) != {"." * GRID["space_columns"]}:
+        if set(rows) != {"." * space_columns()}:
             raise ValueError(f"{path}: invalid word space")
     else:
         last = max(len(r.rstrip(".")) for r in rows)

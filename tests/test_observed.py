@@ -111,7 +111,7 @@ def test_grid_coverage_and_spacing(style):
         assert len(set(map(len, rows))) == 1
         assert set("".join(rows)) <= set(".#x")
         if char == " ":
-            assert set(rows) == {"..."}
+            assert set(rows) == {"." * STYLES[style].get("space_columns", GRID["space_columns"])}
         else:
             assert any(row[0] == "#" for row in rows)
             assert all(row[-1] == "." for row in rows)
@@ -626,6 +626,18 @@ def test_family_names_weights_and_stat():
             # Each static font lists only its own weight: Regular is elidable and linked to Bold.
             own = {"Regular": (3, 0, 400, "Regular", 2, 700), "Bold": (1, 0, 700, "Bold", 0, None)}
             assert values == [own[settings["name"]], (1, 1, 0, "Roman", 2, None)]
+
+
+def test_regular_word_space_is_one_cell_wider_than_bold():
+    advances = {}
+    for key in STYLES:
+        with shipped(key) as font:
+            advances[key] = font["hmtx"]["space"][0]
+            # The no-break space copies the space.
+            assert font["hmtx"][font.getBestCmap()[0xA0]][0] == advances[key]
+    with shipped("bold") as font:
+        pitch = font["OS/2"].sCapHeight / GRID["cap_rows"]
+    assert advances["regular"] - advances["bold"] == pitch == 96
 
 
 def stem(rows):

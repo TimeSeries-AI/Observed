@@ -27,7 +27,7 @@ grids, in `[styles.<key>]` of [`config.toml`](../config.toml):
 | Style | Folder | Sampled at | `--widen` | Stems | Word space | Weight class |
 | --- | --- | --- | --- | --- | --- | --- |
 | Regular | `regular/` | wght 520 | yes | 2 dots | 4 cells | 400 |
-| Bold | `bold/` | wght 760 | no | 4 dots | 3 cells | 700 |
+| Bold | `bold/` | wght 760 | no | 4 dots | 4 cells | 700 |
 
 Regular was drafted with `draft.py --style regular` (wght 520, `--widen`, which grows each one-dot bar by one dot
 toward the inside of its part unless that would close a counter or touch another stroke), then reviewed glyph by
@@ -92,8 +92,7 @@ Letters and figures share these rows, and a test checks them:
 
 Column 0 is the first occupied column. Leave exactly one empty column after the last occupied column.
 Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is empty
-across all rows: three columns wide by default (`space_columns` in `[grid]`), or the style's own `space_columns`,
-four in Regular. Use periods for all padding and keep the row count fixed.
+across all rows: four columns wide by default (`space_columns` in `[grid]`), or the style's own `space_columns`. Use periods for all padding and keep the row count fixed.
 
 ## Marks
 

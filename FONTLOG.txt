@@ -6,8 +6,8 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
-2026-12-19 Observed 0.400 (unreleased). Gave each style its own word space: Regular's is four cells,
-           Bold's stays three. Redrew Regular's O, Q, Ø, 0, o, ø, e and 8 symmetric left to right; O
+2026-12-19 Observed 0.400 (unreleased). Widened the word space from three cells to four in both
+           styles; a style may still set its own. Redrew Regular's O, Q, Ø, 0, o, ø, e and 8 symmetric left to right; O
            and Q no longer leave an extra empty column on the right, and Ø now has O's width. Gave
            Bold the 4x4 round dot of its period as the tittle of i and j and as the dot above, and
            a diaeresis of two 3x3 squares; Regular keeps its 2x2 dots.

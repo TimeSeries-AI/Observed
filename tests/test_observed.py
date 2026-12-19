@@ -628,16 +628,14 @@ def test_family_names_weights_and_stat():
             assert values == [own[settings["name"]], (1, 1, 0, "Roman", 2, None)]
 
 
-def test_regular_word_space_is_one_cell_wider_than_bold():
-    advances = {}
+def test_word_space_is_four_cells_in_both_styles():
     for key in STYLES:
         with shipped(key) as font:
-            advances[key] = font["hmtx"]["space"][0]
+            pitch = font["OS/2"].sCapHeight / GRID["cap_rows"]
+            assert pitch == 96
+            assert font["hmtx"]["space"][0] == 4 * pitch
             # The no-break space copies the space.
-            assert font["hmtx"][font.getBestCmap()[0xA0]][0] == advances[key]
-    with shipped("bold") as font:
-        pitch = font["OS/2"].sCapHeight / GRID["cap_rows"]
-    assert advances["regular"] - advances["bold"] == pitch == 96
+            assert font["hmtx"][font.getBestCmap()[0xA0]][0] == 4 * pitch
 
 
 def stem(rows):

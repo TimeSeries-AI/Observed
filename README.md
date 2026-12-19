@@ -8,6 +8,33 @@ some of its dots are missing on purpose, yet you read it without effort.
 The family has two styles, a style-linked pair: **Regular** (weight 400), with strokes two dots wide, and **Bold**
 (weight 700), with strokes four dots wide.
 
+## Install
+
+On the web, install the npm package:
+
+```sh
+npm install @timeseries-ai/observed
+```
+
+It holds both styles as WOFF2 and a stylesheet, `observed.css`, that declares them as the family `Observed`
+(weights 400 and 700). In CSS, import the package and set the family:
+
+```css
+@import "@timeseries-ai/observed";
+
+body {
+  font-family: "Observed", sans-serif;
+}
+```
+
+With a bundler such as Vite or webpack, import the package once in your entry file:
+
+```js
+import "@timeseries-ai/observed";
+```
+
+For desktop use, download the TTF files from the [latest release](https://github.com/TimeSeries-AI/Observed/releases/latest).
+
 ## Why
 
 A time series is a sampling of an observable system, and observation is always partial:

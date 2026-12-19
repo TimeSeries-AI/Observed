@@ -1,4 +1,6 @@
 import itertools
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -767,3 +769,28 @@ def test_holes_settle_in_one_call(project):
     filled = snapshot(study)
     run(project, "holes", "--glyphs", "study")
     assert snapshot(study) == filled
+
+
+def test_npm_package_matches_the_fonts():
+    """package.json carries the font version, ships every web font and TTF, and observed.css declares each style."""
+    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    assert package["version"] == f"{version}.0"
+    assert (package["name"], package["license"]) == ("@timeseries-ai/observed", "OFL-1.1")
+    assert package["publishConfig"] == {"access": "public"}
+    assert package["style"] == package["main"] == package["exports"]["."]["style"].removeprefix("./")
+    fonts = [f"fonts/{folder}/{font_name(key)}.{ext}" for key in STYLES
+             for folder, ext in (("webfonts", "woff2"), ("ttf", "ttf"))]
+    assert set(package["files"]) == {package["style"], *fonts, "OFL.txt", "FONTLOG.txt", "README.md", "AUTHORS.txt"}
+    assert all((ROOT / path).is_file() for path in package["files"])
+    css = (ROOT / package["style"]).read_text(encoding="utf-8")
+    rules = re.findall(r"@font-face\s*\{([^}]*)\}", css)
+    declared = {}
+    for rule in rules:
+        fields = dict(re.findall(r"([\w-]+)\s*:\s*([^;]+);", rule))
+        assert fields["font-family"] == '"Observed"'
+        assert (fields["font-style"], fields["font-display"]) == ("normal", "swap")
+        url = re.fullmatch(r'url\("\./([^"]+)"\) format\("woff2"\)', fields["src"]).group(1)
+        assert (ROOT / url).is_file()
+        declared[int(fields["font-weight"])] = url
+    assert declared == {s["weight_class"]: f"fonts/webfonts/{font_name(k)}.woff2" for k, s in STYLES.items()}

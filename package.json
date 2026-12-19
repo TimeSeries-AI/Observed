@@ -1,0 +1,51 @@
+{
+  "name": "@timeseries-ai/observed",
+  "version": "0.400.0",
+  "description": "Observed, a dot typeface in which every letter is partially observed: Regular and Bold web fonts with a ready stylesheet.",
+  "keywords": [
+    "font",
+    "typeface",
+    "webfont",
+    "woff2",
+    "dot",
+    "observed"
+  ],
+  "homepage": "https://github.com/TimeSeries-AI/Observed#readme",
+  "bugs": {
+    "url": "https://github.com/TimeSeries-AI/Observed/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TimeSeries-AI/Observed.git"
+  },
+  "license": "OFL-1.1",
+  "author": "Time-Series.AI (https://time-series.ai)",
+  "style": "observed.css",
+  "main": "observed.css",
+  "exports": {
+    ".": {
+      "style": "./observed.css",
+      "default": "./observed.css"
+    },
+    "./observed.css": "./observed.css",
+    "./fonts/*": "./fonts/*",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "observed.css",
+    "fonts/webfonts/Observed-Regular.woff2",
+    "fonts/webfonts/Observed-Bold.woff2",
+    "fonts/ttf/Observed-Regular.ttf",
+    "fonts/ttf/Observed-Bold.ttf",
+    "OFL.txt",
+    "FONTLOG.txt",
+    "README.md",
+    "AUTHORS.txt"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

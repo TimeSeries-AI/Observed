@@ -2,6 +2,7 @@
 family = "Observed"
 vendor = "Time-Series.AI"
 designer = "Time-Series.AI"
+url = "https://time-series.ai"   # name IDs 11 (manufacturer URL) and 12 (designer URL)
 source = "SchibstedGrotesk[wght].ttf"
 
 # One table per style. Each style has its own grids in sources/glyphs/<key>/ and its own committed UFO,

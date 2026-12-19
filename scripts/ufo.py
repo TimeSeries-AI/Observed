@@ -326,6 +326,8 @@ def write_ufo(path, complete=False, with_variants=True, family=None, style=None,
     info.openTypeHheaLineGap = 0
     info.openTypeNameManufacturer = FONT["vendor"]
     info.openTypeNameDesigner = FONT["designer"]
+    info.openTypeNameManufacturerURL = FONT["url"]
+    info.openTypeNameDesignerURL = FONT["url"]
     info.openTypeNameLicense = LICENSE
     info.openTypeNameLicenseURL = LICENSE_URL
     info.openTypeNameUniqueID = f"{version};TSAI;{ps_name}"

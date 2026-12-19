@@ -620,6 +620,9 @@ def test_family_names_weights_and_stat():
         with shipped(key) as font:
             names = {n.nameID: n.toUnicode() for n in font["name"].names if n.platformID == 3}
             assert (names[1], names[2]) == ("Observed", settings["name"]) and 16 not in names and 17 not in names
+            # The manufacturer and designer, with their URLs.
+            assert (names[8], names[9], names[11], names[12]) == (
+                "Time-Series.AI", "Time-Series.AI", "https://time-series.ai", "https://time-series.ai")
             assert font["OS/2"].usWeightClass == {"Regular": 400, "Bold": 700}[settings["name"]]
             values = [(v.Format, v.AxisIndex, v.Value, names[v.ValueNameID], v.Flags, getattr(v, "LinkedValue", None))
                       for v in font["STAT"].table.AxisValueArray.AxisValue]

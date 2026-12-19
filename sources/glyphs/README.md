@@ -21,19 +21,21 @@ The draft command creates missing files. With `--force` it also replaces drafts.
 ## Styles
 
 The grid geometry, the missing-dot rules, the vertical metrics, the composition rules and the kerning are shared.
-Each style sets its own sampling weight, whether one-dot bars are widened, its weight class and its grids, in
-`[styles.<key>]` of [`config.toml`](../config.toml):
+Each style sets its own sampling weight, whether one-dot bars are widened, its weight class, its word space and its
+grids, in `[styles.<key>]` of [`config.toml`](../config.toml):
 
-| Style | Folder | Sampled at | `--widen` | Stems | Weight class |
-| --- | --- | --- | --- | --- | --- |
-| Regular | `regular/` | wght 520 | yes | 2 dots | 400 |
-| Bold | `bold/` | wght 760 | no | 4 dots | 700 |
+| Style | Folder | Sampled at | `--widen` | Stems | Word space | Weight class |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regular | `regular/` | wght 520 | yes | 2 dots | 4 cells | 400 |
+| Bold | `bold/` | wght 760 | no | 4 dots | 3 cells | 700 |
 
 Regular was drafted with `draft.py --style regular` (wght 520, `--widen`, which grows each one-dot bar by one dot
 toward the inside of its part unless that would close a counter or touch another stroke), then reviewed glyph by
 glyph. It copies Bold's side bearings, its combining marks and the dotted circle, which already use two-dot strokes,
 and Bold's conventions: one-row dashes on row 15, the tail of l, the nubs on row 10 of m, n, r, æ and œ, and the
-dotted zero.
+dotted zero. Its round bowls (O, Q, Ø, 0, o, ø, the upper bowl of e and the lower bowl of 8) are symmetric left to
+right; draw the right side as the mirror of the left. Regular keeps the 2×2 tittle and 2×2 marks; Bold's dots are
+larger (see Marks).
 
 A third style is not built. If a SemiBold is wanted later, the weight study recorded its settings: wght 670, no
 `--widen`, weight class 600, and four hand fixes to stems that sampled one dot narrow: b, h and k take a third
@@ -89,8 +91,9 @@ Letters and figures share these rows, and a test checks them:
 - **Math operators** (+ − × ÷ = < > ~): centred on row 14, within half a row.
 
 Column 0 is the first occupied column. Leave exactly one empty column after the last occupied column.
-Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is three
-empty columns across all rows. Use periods for all padding and keep the row count fixed.
+Count both `#` and `x` when measuring the shape. The advance includes that final column and any side bearings. The space is empty
+across all rows: three columns wide by default (`space_columns` in `[grid]`), or the style's own `space_columns`,
+four in Regular. Use periods for all padding and keep the row count fixed.
 
 ## Marks
 
@@ -98,6 +101,10 @@ The fourteen combining marks have grids of their own, `uni0300.txt` to `uni0328.
 tilde, macron, breve, dot above, diaeresis, ring, double acute and caron above the letter; comma below and cedilla
 below it; and the ogonek. Draw a mark above in the rows above the cap height and a mark below in the rows under
 the baseline: the spacing accents use the grid as drawn, and the build moves the mark into place for each letter.
+
+In Bold, the tittle of i and j and the dot above are the 4×4 round dot of the period (`.##.`, `####`, `####`,
+`.##.`): the tittle on rows 6–9, aligned with the ascenders and centred on the stem, with row 10 clear. The
+diaeresis is two 3×3 squares two columns apart (`###..###`). Regular keeps a 2×2 tittle and 2×2 dots.
 
 A combining mark has no advance. The build places its anchor half a cell left of its origin, so the GPOS `mark`
 feature always moves it onto the letter before it. The spacing accents (´ ¨ ˆ ˇ and the others) are drawn from the

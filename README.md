@@ -2,8 +2,8 @@
 
 ![Observed set in three sizes, with accented letters, figures and currency signs](documentation/image1.png)
 
-Observed is a dot typeface in which every letter is partially observed. Each glyph is sampled on a regular grid, and
-some of its dots are missing on purpose, yet you read it without effort.
+Observed is a dot typeface in which almost every letter is partially observed. Each glyph is sampled on a regular
+grid, and some of its dots are missing on purpose, yet you read it without effort.
 
 The family has two styles, a style-linked pair: **Regular** (weight 400), with strokes two dots wide, and **Bold**
 (weight 700), with strokes four dots wide.

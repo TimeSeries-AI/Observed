@@ -775,7 +775,8 @@ def test_npm_package_matches_the_fonts():
     """package.json carries the font version, ships every web font and TTF, and observed.css declares each style."""
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    assert package["version"] == f"{version}.0"
+    major, minor = version.split(".")
+    assert package["version"] == f"{major}.{int(minor)}.0"  # npm allows no leading zeros: 1.001 is 1.1.0
     assert (package["name"], package["license"]) == ("@timeseries-ai/observed", "OFL-1.1")
     assert package["publishConfig"] == {"access": "public"}
     assert package["style"] == package["main"] == package["exports"]["."]["style"].removeprefix("./")

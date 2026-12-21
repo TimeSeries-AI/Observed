@@ -1,6 +1,11 @@
 # On a pushed version tag such as v0.400: build, test and package the release with scripts/release.py, then create
-# the GitHub release for the tag with the zip attached and the FONTLOG entries for the version as its notes.
-# npm is published by hand.
+# the GitHub release for the tag, with the zip and the four font files attached and the FONTLOG entries for the
+# version as its notes, then publish the npm package. Both happen in this workflow because a release created with
+# GITHUB_TOKEN starts no other workflow.
+#
+# npm publishes through trusted publishing (OIDC), so no npm token is stored. npm configures a trusted publisher
+# only for a package that already exists, so the first version is published by hand; this job skips any version
+# that is already on npm.
 name: Release
 
 on:
@@ -35,6 +40,47 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" "dist/Observed-$version.zip" \
+            fonts/ttf/Observed-Regular.ttf fonts/ttf/Observed-Bold.ttf \
+            fonts/webfonts/Observed-Regular.woff2 fonts/webfonts/Observed-Bold.woff2 \
             --title "Observed $version" \
             --notes-file "dist/Observed-$version-notes.md" \
             --verify-tag
+
+  npm:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install an npm with trusted publishing
+        run: npm install --global npm@11.19.1
+      - name: Check that the package version matches the tag
+        run: |
+          # Font version 0.400 is npm 0.400.0; 1.001 is 1.1.0, as npm allows no leading zeros.
+          IFS=. read -r major minor <<< "${GITHUB_REF_NAME#v}"
+          expected="$major.$((10#$minor)).0"
+          actual="$(node -p 'require("./package.json").version')"
+          test "$actual" = "$expected" || { echo "::error::package.json has $actual; tag $GITHUB_REF_NAME needs $expected"; exit 1; }
+      - name: Check the package contents
+        run: |
+          npm pack --dry-run --json | node -e '
+            const packed = JSON.parse(require("fs").readFileSync(0, "utf8"))[0].files.map((f) => f.path).sort();
+            const listed = [...require("./package.json").files, "package.json"].sort();
+            if (JSON.stringify(packed) !== JSON.stringify(listed)) {
+              console.log("::error::the package holds " + packed.join(", ") + "; package.json lists " + listed.join(", "));
+              process.exit(1);
+            }'
+      - name: Publish unless this version is already on npm
+        run: |
+          spec="$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')"
+          if npm view "$spec" version > /dev/null 2>&1; then
+            echo "::notice::$spec is already on npm"
+          else
+            npm publish
+          fi

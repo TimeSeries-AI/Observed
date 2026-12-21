@@ -163,7 +163,7 @@ and [sampling settings](sources/config.toml).
 
 ## Status
 
-Version 0.400. Not released.
+Version 0.400, released 2026-12-21.
 
 ## License
 

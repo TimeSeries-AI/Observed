@@ -6,15 +6,15 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
-2026-12-21 Observed 0.400 (unreleased). Brought Bold's lighter strokes up to its weight: the hyphen, en dash
+2026-12-21 Observed 0.400 (released 2026-12-21). Brought Bold's lighter strokes up to its weight: the hyphen, en dash
            and em dash are two rows instead of one, the bars of € and £ and the upper bar of ¥ are two rows,
            and the bar of $ is two columns. Regular is unchanged.
-2026-12-19 Observed 0.400 (unreleased). Widened the word space from three cells to four in both
+2026-12-19 Observed 0.400 (released 2026-12-21). Widened the word space from three cells to four in both
            styles; a style may still set its own. Redrew Regular's O, Q, Ø, 0, o, ø, e and 8 symmetric left to right; O
            and Q no longer leave an extra empty column on the right, and Ø now has O's width. Gave
            Bold the 4x4 round dot of its period as the tittle of i and j and as the dot above, and
            a diaeresis of two 3x3 squares; Regular keeps its 2x2 dots.
-2026-12-18 Observed 0.400 (unreleased). Made Observed a family of two styles, a style-linked pair.
+2026-12-18 Observed 0.400 (released 2026-12-21). Made Observed a family of two styles, a style-linked pair.
            Added Observed Regular (usWeightClass 400), drafted from Schibsted Grotesk at wght 520 with
            one-dot bars widened to two dots and reviewed across Google Fonts Latin Core, with strokes
            two dots wide. Renamed the earlier style Observed Bold (usWeightClass 700); its outlines,

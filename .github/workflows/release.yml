@@ -1,6 +1,6 @@
 # On a pushed version tag such as v0.400: build, test and package the release with scripts/release.py, then create
 # the GitHub release for the tag with the zip attached and the FONTLOG entries for the version as its notes.
-# npm is published by hand; see RELEASING.md.
+# npm is published by hand.
 name: Release
 
 on:

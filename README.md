@@ -102,7 +102,6 @@ test checks that the two agree.
 `uv run --locked python scripts/release.py` builds, runs the tests, checks that the committed fonts and UFOs equal
 the build and writes `dist/Observed-<version>.zip`, with the version read from the fonts, and the FONTLOG entries
 for that version beside it as `dist/Observed-<version>-notes.md`. Two runs on one commit give the same bytes.
-[`RELEASING.md`](RELEASING.md) lists the release-day steps.
 
 `sources/build.sh` builds everything into `build/`: `Observed-Regular` and `Observed-Bold`, and
 `ObservedComplete-Regular` and `ObservedComplete-Bold`, which restore the missing dots for legibility checks only

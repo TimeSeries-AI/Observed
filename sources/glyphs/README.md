@@ -32,10 +32,10 @@ grids, in `[styles.<key>]` of [`config.toml`](../config.toml):
 Regular was drafted with `draft.py --style regular` (wght 520, `--widen`, which grows each one-dot bar by one dot
 toward the inside of its part unless that would close a counter or touch another stroke), then reviewed glyph by
 glyph. It copies Bold's side bearings, its combining marks and the dotted circle, which already use two-dot strokes,
-and Bold's conventions: one-row dashes on row 15, the tail of l, the nubs on row 10 of m, n, r, æ and œ, and the
-dotted zero. Its round bowls (O, Q, Ø, 0, o, ø, the upper bowl of e and the lower bowl of 8) are symmetric left to
-right; draw the right side as the mirror of the left. Regular keeps the 2×2 tittle and 2×2 marks; Bold's dots are
-larger (see Marks).
+and Bold's conventions: the tail of l, the nubs on row 10 of m, n, r, æ and œ, and the dotted zero. Its hyphen, en
+dash and em dash are one row, on row 15; Bold's are two rows, on rows 15 and 16, to match its strokes. Its round bowls
+(O, Q, Ø, 0, o, ø, the upper bowl of e and the lower bowl of 8) are symmetric left to right; draw the right side as
+the mirror of the left. Regular keeps the 2×2 tittle and 2×2 marks; Bold's dots are larger (see Marks).
 
 A third style is not built. If a SemiBold is wanted later, the weight study recorded its settings: wght 670, no
 `--widen`, weight class 600, and four hand fixes to stems that sampled one dot narrow: b, h and k take a third

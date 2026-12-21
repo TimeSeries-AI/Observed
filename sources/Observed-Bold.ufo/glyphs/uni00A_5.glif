@@ -52,11 +52,14 @@
     <component base="_dot" xOffset="720" yOffset="720"/>
     <component base="_dot" xOffset="816" yOffset="720"/>
     <component base="_dot" xOffset="912" yOffset="720"/>
+    <component base="_dot" xOffset="240" yOffset="624"/>
     <component base="_dot" xOffset="432" yOffset="624"/>
     <component base="_dot" xOffset="528" yOffset="624"/>
     <component base="_dot" xOffset="624" yOffset="624"/>
     <component base="_dot" xOffset="720" yOffset="624"/>
     <component base="_dot" xOffset="816" yOffset="624"/>
+    <component base="_dot" xOffset="912" yOffset="624"/>
+    <component base="_dot" xOffset="1008" yOffset="624"/>
     <component base="_dot" xOffset="240" yOffset="528"/>
     <component base="_dot" xOffset="336" yOffset="528"/>
     <component base="_dot" xOffset="432" yOffset="528"/>

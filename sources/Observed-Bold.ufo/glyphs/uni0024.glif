@@ -4,7 +4,8 @@
   <unicode hex="0024"/>
   <outline>
     <component base="_dot" xOffset="528" yOffset="1488"/>
-    <component base="_dot" xOffset="528" yOffset="1392"/>
+    <component base="_dot" xOffset="624" yOffset="1488"/>
+    <component base="_dot" xOffset="624" yOffset="1392"/>
     <component base="_dot" xOffset="240" yOffset="1296"/>
     <component base="_dot" xOffset="432" yOffset="1296"/>
     <component base="_dot" xOffset="528" yOffset="1296"/>
@@ -16,6 +17,7 @@
     <component base="_dot" xOffset="336" yOffset="1200"/>
     <component base="_dot" xOffset="432" yOffset="1200"/>
     <component base="_dot" xOffset="528" yOffset="1200"/>
+    <component base="_dot" xOffset="624" yOffset="1200"/>
     <component base="_dot" xOffset="720" yOffset="1200"/>
     <component base="_dot" xOffset="912" yOffset="1200"/>
     <component base="_dot" xOffset="48" yOffset="1104"/>
@@ -28,15 +30,17 @@
     <component base="_dot" xOffset="48" yOffset="1008"/>
     <component base="_dot" xOffset="144" yOffset="1008"/>
     <component base="_dot" xOffset="528" yOffset="1008"/>
+    <component base="_dot" xOffset="624" yOffset="1008"/>
     <component base="_dot" xOffset="48" yOffset="912"/>
     <component base="_dot" xOffset="144" yOffset="912"/>
     <component base="_dot" xOffset="240" yOffset="912"/>
     <component base="_dot" xOffset="336" yOffset="912"/>
-    <component base="_dot" xOffset="528" yOffset="912"/>
+    <component base="_dot" xOffset="624" yOffset="912"/>
     <component base="_dot" xOffset="144" yOffset="816"/>
     <component base="_dot" xOffset="240" yOffset="816"/>
     <component base="_dot" xOffset="432" yOffset="816"/>
     <component base="_dot" xOffset="528" yOffset="816"/>
+    <component base="_dot" xOffset="624" yOffset="816"/>
     <component base="_dot" xOffset="720" yOffset="816"/>
     <component base="_dot" xOffset="816" yOffset="816"/>
     <component base="_dot" xOffset="240" yOffset="720"/>
@@ -57,6 +61,7 @@
     <component base="_dot" xOffset="816" yOffset="528"/>
     <component base="_dot" xOffset="1008" yOffset="528"/>
     <component base="_dot" xOffset="528" yOffset="432"/>
+    <component base="_dot" xOffset="624" yOffset="432"/>
     <component base="_dot" xOffset="816" yOffset="432"/>
     <component base="_dot" xOffset="912" yOffset="432"/>
     <component base="_dot" xOffset="1008" yOffset="432"/>
@@ -77,9 +82,11 @@
     <component base="_dot" xOffset="336" yOffset="144"/>
     <component base="_dot" xOffset="432" yOffset="144"/>
     <component base="_dot" xOffset="528" yOffset="144"/>
+    <component base="_dot" xOffset="624" yOffset="144"/>
     <component base="_dot" xOffset="720" yOffset="144"/>
     <component base="_dot" xOffset="816" yOffset="144"/>
     <component base="_dot" xOffset="528" yOffset="48"/>
     <component base="_dot" xOffset="528" yOffset="-48"/>
+    <component base="_dot" xOffset="624" yOffset="-48"/>
   </outline>
 </glyph>

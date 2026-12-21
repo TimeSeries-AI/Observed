@@ -6,6 +6,9 @@ missing by design. See README.md for the idea and the build.
 
 Changelog
 ---------
+2026-12-21 Observed 0.400 (unreleased). Brought Bold's lighter strokes up to its weight: the hyphen, en dash
+           and em dash are two rows instead of one, the bars of € and £ and the upper bar of ¥ are two rows,
+           and the bar of $ is two columns. Regular is unchanged.
 2026-12-19 Observed 0.400 (unreleased). Widened the word space from three cells to four in both
            styles; a style may still set its own. Redrew Regular's O, Q, Ø, 0, o, ø, e and 8 symmetric left to right; O
            and Q no longer leave an extra empty column on the right, and Ø now has O's width. Gave

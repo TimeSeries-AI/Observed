@@ -36,16 +36,19 @@
     <component base="_dot" xOffset="1104" yOffset="1008"/>
     <component base="_dot" xOffset="1200" yOffset="1008"/>
     <component base="_dot" xOffset="1296" yOffset="1008"/>
+    <component base="_dot" xOffset="48" yOffset="912"/>
+    <component base="_dot" xOffset="144" yOffset="912"/>
+    <component base="_dot" xOffset="240" yOffset="912"/>
     <component base="_dot" xOffset="336" yOffset="912"/>
     <component base="_dot" xOffset="432" yOffset="912"/>
     <component base="_dot" xOffset="528" yOffset="912"/>
+    <component base="_dot" xOffset="624" yOffset="912"/>
+    <component base="_dot" xOffset="720" yOffset="912"/>
     <component base="_dot" xOffset="48" yOffset="816"/>
-    <component base="_dot" xOffset="144" yOffset="816"/>
     <component base="_dot" xOffset="240" yOffset="816"/>
     <component base="_dot" xOffset="336" yOffset="816"/>
     <component base="_dot" xOffset="432" yOffset="816"/>
     <component base="_dot" xOffset="528" yOffset="816"/>
-    <component base="_dot" xOffset="624" yOffset="816"/>
     <component base="_dot" xOffset="720" yOffset="816"/>
     <component base="_dot" xOffset="240" yOffset="720"/>
     <component base="_dot" xOffset="336" yOffset="720"/>
@@ -55,14 +58,17 @@
     <component base="_dot" xOffset="336" yOffset="624"/>
     <component base="_dot" xOffset="432" yOffset="624"/>
     <component base="_dot" xOffset="528" yOffset="624"/>
-    <component base="_dot" xOffset="624" yOffset="624"/>
     <component base="_dot" xOffset="720" yOffset="624"/>
+    <component base="_dot" xOffset="48" yOffset="528"/>
     <component base="_dot" xOffset="240" yOffset="528"/>
+    <component base="_dot" xOffset="336" yOffset="528"/>
     <component base="_dot" xOffset="432" yOffset="528"/>
+    <component base="_dot" xOffset="528" yOffset="528"/>
+    <component base="_dot" xOffset="624" yOffset="528"/>
+    <component base="_dot" xOffset="720" yOffset="528"/>
     <component base="_dot" xOffset="240" yOffset="432"/>
     <component base="_dot" xOffset="336" yOffset="432"/>
     <component base="_dot" xOffset="432" yOffset="432"/>
-    <component base="_dot" xOffset="528" yOffset="432"/>
     <component base="_dot" xOffset="1008" yOffset="432"/>
     <component base="_dot" xOffset="1104" yOffset="432"/>
     <component base="_dot" xOffset="1200" yOffset="432"/>

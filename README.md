@@ -33,7 +33,8 @@ With a bundler such as Vite or webpack, import the package once in your entry fi
 import "@timeseries-ai/observed";
 ```
 
-For desktop use, download the TTF files from the [latest release](https://github.com/TimeSeries-AI/Observed/releases/latest).
+For desktop use, download the TTF files from the
+[latest release](https://github.com/TimeSeries-AI/Observed/releases/latest).
 
 ## Why
 
@@ -70,10 +71,20 @@ and the reader recovers the letter anyway.
   plain outlines.
   Edit the grids, not the UFO: the build rewrites it.
 
+## Character set and rendering
+
+- **Coverage:** Google Fonts Latin Core (319 characters) and the dotted circle U+25CC. Accented letters are composed
+  from the letter and mark grids, and combining marks attach through the GPOS `mark` feature.
+- **Line height:** 126.6% of the em on every platform (ascender 2016, descender −576, line gap 0 in a 2048-unit
+  em), and every glyph, accents included, fits inside it.
+- **Hinting:** none. Autohinting moved dots off their even grid under FreeType, so the fonts ship unhinted, with
+  smoothing at every size and dropout control on.
+
 ## Build
 
-Use Python 3.11 or newer and `uv` from the repository root. The fonts cover Google Fonts Latin Core (319
-characters): accented letters are composed from the letter and mark grids, as `sources/glyphs/README.md` describes. Both scripts verify the SHA-256 of the local Schibsted Grotesk reference before using it.
+Use Python 3.11 or newer and `uv` from the repository root. `sources/glyphs/README.md` describes the grid format
+and how accented letters are composed. Both scripts verify the SHA-256 of the local Schibsted Grotesk reference
+before using it.
 
 ```sh
 uv sync --locked
@@ -108,12 +119,11 @@ grid's missing dots against the rules in `scripts/holes.py` and stops if one bre
 
 ### Missing-dot variants
 
-Every build adds two variants of most glyphs, `.v1` and `.v2`. A variant has the same dots, advance and
-side bearings as its base glyph and the same number of missing dots, placed elsewhere by the same rules. A glyph
-gets variants only when both differ from the base and from each other, so the small marks, the space and a few
-narrow glyphs have none. The `calt` feature cycles them (base, v1, v2, base, …), after the pattern of
-the Lab DJR fonts, so repeated letters such as the l in "lllll" or "million" do not show the
-same gaps.
+Every build adds two variants of most glyphs, `.v1` and `.v2`. A variant has the same dots, advance and side
+bearings as its base glyph and the same number of missing dots, placed elsewhere by the same rules. A glyph gets
+variants only when both differ from the base and from each other, so the small marks, the space and a few narrow
+glyphs have none. The `calt` feature cycles them (base, v1, v2, base, …), after the pattern of the Lab DJR fonts, so
+repeated letters such as the l in "lllll" or "million" do not show the same gaps.
 
 Browsers apply `calt` by default. To show only the base glyphs, turn it off in CSS:
 
@@ -151,41 +161,6 @@ and [sampling settings](sources/config.toml).
 `uv run --locked python scripts/holes.py --style regular` (or `bold`) adds missing dots to the grids up to the
 `[holes]` level within the rules, keeping every existing one that obeys them, and repeats until nothing changes.
 `--check` only reports grids that break the rules.
-
-## Google Fonts readiness
-
-The repository follows the layout Google Fonts expects: `OFL.txt`, `AUTHORS.txt`, `CONTRIBUTORS.txt`,
-`FONTLOG.txt`, `documentation/` with the specimen and `image1.png`, `fonts/ttf/` and `fonts/webfonts/`, the sources
-under `sources/` with `sources/build.sh`, and `requirements.txt`.
-
-The fonts carry what the Google Fonts profile checks:
-
-- **Coverage:** Google Fonts Latin Core (319 characters), plus the dotted circle U+25CC that shows a combining
-  mark on its own. Combining marks attach through the GPOS `mark` feature, and `ccmp` swaps i and j for their
-  dotless forms before a mark above.
-- **Naming:** family `Observed`, styles `Regular` and `Bold`, linked through the RIBBI bits (`fsSelection` and
-  `macStyle`), with `usWeightClass` 400 and 700. Both fonts share the cmap, the vertical metrics and the default
-  glyphs; the `.v1` and `.v2` alternates exist only where a style's glyph has missing dots.
-- **Metadata:** the licence string and URL of the SIL Open Font License 1.1, `fsType` 0, the WWS bit, a `meta`
-  table for Latin, and a STAT table on the weight and italic axes. Each font lists only its own weight, as Google
-  Fonts asks of static fonts: Regular at 400, elidable and linked to 700, and Bold at 700.
-- **Vertical metrics:** typo, hhea and win metrics agree: ascender 2016, descender −576, line gap 0, so a line
-  is 2592 units (126.6% of the em) on every platform, and every glyph, accents included, fits inside them.
-- **Hinting:** none. Autohinting moved dots off their even grid under FreeType and changed nothing under Core Text
-  or HarfBuzz, so the fonts ship unhinted. A `gasp` table asks for smoothing at every size, and a `prep` program
-  turns on dropout control, as `gftools fix-nonhinting` does.
-
-Fontspector's `googlefonts` profile, run on both fonts as a family, reports one failure per font, which is
-expected until release: Google Fonts wants a version of at least 1.000, and the fonts stay at 0.400 until they are
-released. Run from `fonts/ttf/`, it also fails the directory-name check, which expects the `ofl/observed/` folder
-of the google/fonts repository; on copies in a folder named `observed/` that check passes. The warnings it still
-gives are expected for this design or wait on onboarding: a dot font has many more contours than the reference
-fonts, which also makes the TTFs large (Regular about 2.3 MB and Bold about 3.3 MB; the WOFF2 files are about 30
-and 34 KB); the
-accents U+02D8 to U+030C sit outside the `latin` subset until a `METADATA.pb` declares `latin-ext`; the vendor ID
-`TSAI` is not registered; the carons of ď ľ Ľ ť are drawn by hand, which the caron check cannot read; and the
-separators U+2028 and U+2029, the rupee sign and some auxiliary letters of Catalan, Czech and other languages are
-outside Latin Core.
 
 ## Status
 
